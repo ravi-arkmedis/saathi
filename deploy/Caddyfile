@@ -1,0 +1,50 @@
+# Saathi Production Caddyfile for Utho Cloud India (SPEC 19.2)
+# Set APP_DOMAIN (e.g. app.saathi.in) and SIGN_DOMAIN (e.g. sign.saathi.in) in environment.
+
+{$APP_DOMAIN:app.saathi.example} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	handle /health {
+		reverse_proxy api:3000
+	}
+
+	handle {
+		root * /srv/web
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+{$SIGN_DOMAIN:sign.saathi.example} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	handle /api/v1/sign/* {
+		reverse_proxy api:3000
+	}
+
+	handle {
+		root * /srv/sign
+		try_files {path} /index.html
+		file_server
+	}
+}

@@ -136,7 +136,7 @@ export async function processInboundWhatsAppMessage(
       if (!openAssisted) return { matched: false };
 
       const target = `${openAssisted.id}:${phone}`;
-      const challenge = await prisma.otpChallenge.findFirst({
+      const challenge = await tx.otpChallenge.findFirst({
         where: { agencyId, purpose: 'assist', target, consumedAt: null },
         orderBy: { createdAt: 'desc' },
       });
@@ -151,20 +151,20 @@ export async function processInboundWhatsAppMessage(
       if (!verifySaltedSecret(code, challenge.codeHash)) {
         const nextAttempts = challenge.attempts + 1;
         const lockedUntil = nextAttempts >= 3 ? new Date(now + 30 * 60 * 1000) : null;
-        await prisma.otpChallenge.update({
+        await tx.otpChallenge.update({
           where: { id: challenge.id },
           data: { attempts: nextAttempts, lockedUntil },
         });
         return { matched: false, locked: Boolean(lockedUntil) };
       }
 
-      await prisma.otpChallenge.update({ where: { id: challenge.id }, data: { consumedAt: new Date(now) } });
+      await tx.otpChallenge.update({ where: { id: challenge.id }, data: { consumedAt: new Date(now) } });
       await tx.onboardingRecord.update({
         where: { id: openAssisted.id },
         data: { status: 'identity_confirmed', currentStep: 'choose_language', lastWorkerReplyAt: msg.timestamp },
       });
       const recUser = openAssisted.recruiterId
-        ? await prisma.user.findUnique({ where: { id: openAssisted.recruiterId }, select: { name: true } })
+        ? await tx.user.findUnique({ where: { id: openAssisted.recruiterId }, select: { name: true } })
         : null;
 
       activeRecordId = openAssisted.id;
@@ -212,7 +212,7 @@ export async function processInboundWhatsAppMessage(
     const issueFormOtp = async (form: ClientFormStepInfo) => {
       const code = generateOtpCode();
       const target = `${activeRecordId ?? worker.id}:${form.formTemplateId}`;
-      await prisma.otpChallenge.create({
+      await tx.otpChallenge.create({
         data: {
           id: uuidv7(),
           agencyId,
@@ -245,14 +245,14 @@ export async function processInboundWhatsAppMessage(
 
     const verifyFormOtp = async (formTemplateId: string, code: string) => {
       const target = `${activeRecordId ?? worker.id}:${formTemplateId}`;
-      const ch = await prisma.otpChallenge.findFirst({
+      const ch = await tx.otpChallenge.findFirst({
         where: { agencyId, purpose: 'form', target, consumedAt: null },
         orderBy: { createdAt: 'desc' },
       });
       if (!ch || ch.expiresAt.getTime() <= Date.now()) return false;
       const ok = verifySaltedSecret(code, ch.codeHash);
       if (ok) {
-        await prisma.otpChallenge.update({ where: { id: ch.id }, data: { consumedAt: new Date() } });
+        await tx.otpChallenge.update({ where: { id: ch.id }, data: { consumedAt: new Date() } });
       }
       return ok;
     };
@@ -571,10 +571,87 @@ export async function processInboundWhatsAppMessage(
         triggerConfirmationRecordId = activeRecordId;
       } else if (ev.type === 'CONSENT_WITHDRAWN' && activeRecordId) {
         const rec = await tx.onboardingRecord.findUnique({ where: { id: activeRecordId } });
+        await tx.consentRecord.create({
+          data: {
+            id: uuidv7(),
+            agencyId,
+            recordId: activeRecordId,
+            type: 'withdrawal',
+            method: 'whatsapp_menu',
+            textVersion: 'v1.1',
+            evidence: { waMessageId: msg.waMessageId, statusAtWithdrawal: rec?.status ?? 'unknown' },
+          },
+        });
         if (rec && rec.status !== 'confirmed') {
+          // Rule 10.2.22: pre-confirmation -> close + schedule deletion within 7 days
           await tx.onboardingRecord.update({
             where: { id: activeRecordId },
             data: { status: 'closed', closedReason: 'consent_withdrawn', currentStep: 'closed' },
+          });
+        } else if (rec && rec.status === 'confirmed') {
+          // Rule 10.2.22: post-confirmation -> alert HR via Query, nothing auto-deleted
+          await tx.query.create({
+            data: {
+              id: uuidv7(),
+              agencyId,
+              recordId: rec.id,
+              workerId: worker.id,
+              topic: 'other',
+              status: 'open',
+              messages: [{ by: 'worker', text: 'Confirmed worker requested consent withdrawal (manual HR review required).', at: msg.timestamp.toISOString() }] as unknown as object,
+            },
+          });
+        }
+      } else if (ev.type === 'QUERY_OPENED') {
+        await tx.query.create({
+          data: {
+            id: uuidv7(),
+            agencyId,
+            recordId: activeRecordId ?? null,
+            workerId: worker.id,
+            topic: String(p.topic ?? 'other'),
+            status: 'open',
+            messages: [
+              { by: 'worker', text: String(p.text ?? 'Worker requested assistance'), at: msg.timestamp.toISOString() },
+            ] as unknown as object,
+          },
+        });
+      } else if (ev.type === 'CHANGE_REQUEST_CREATED') {
+        const confirmedRec = await tx.onboardingRecord.findFirst({
+          where: { workerId: worker.id, status: 'confirmed' },
+          include: {
+            personalDetails: { orderBy: { version: 'desc' }, take: 1 },
+            bankDetails: { orderBy: { version: 'desc' }, take: 1 },
+          },
+          orderBy: { confirmedAt: 'desc' },
+        });
+        if (confirmedRec) {
+          const latestCr = await tx.changeRequest.findFirst({
+            where: { agencyId },
+            orderBy: { number: 'desc' },
+            select: { number: true },
+          });
+          const nextNum = (latestCr?.number ?? 0) + 1;
+          const fg = String(p.fieldGroup ?? 'address');
+          const oldVal =
+            fg === 'bank'
+              ? { last4: confirmedRec.bankDetails[0]?.last4 ?? '', ifsc: confirmedRec.bankDetails[0]?.ifsc ?? '' }
+              : fg === 'mobile'
+                ? { phone: msg.fromPhone }
+                : { previousVersion: confirmedRec.version };
+
+          await tx.changeRequest.create({
+            data: {
+              id: uuidv7(),
+              agencyId,
+              recordId: confirmedRec.id,
+              number: nextNum,
+              fieldGroup: fg,
+              oldValue: encryptColumn(JSON.stringify(oldVal)),
+              newValue: encryptColumn(JSON.stringify(p.newValue ?? {})),
+              status: 'pending_1',
+              createdBy: worker.id,
+            },
           });
         }
       }
@@ -613,13 +690,13 @@ export async function processInboundWhatsAppMessage(
     }
 
     if (turn.nextState.lang !== worker.language || turn.nextState.replyMode !== worker.replyMode) {
-      await prisma.worker.update({
+      await tx.worker.update({
         where: { id: worker.id },
         data: { language: turn.nextState.lang, replyMode: turn.nextState.replyMode ?? worker.replyMode },
       });
     }
 
-    await prisma.messageLog.create({
+    await tx.messageLog.create({
       data: {
         id: uuidv7(),
         agencyId,

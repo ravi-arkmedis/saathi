@@ -12,6 +12,13 @@ import {
   ClientWorkersPage,
 } from './pages/ClientPortalPages.js';
 import { LoginPage } from './pages/LoginPage.js';
+import {
+  ChangeRequestsPage,
+  DashboardPage,
+  PayslipsPage,
+  PlatformPage,
+  QueriesPage,
+} from './pages/M6M7Pages.js';
 import { ApprovalsPage, RecordDetailPage, RecordsListPage, ReviewPage } from './pages/OperationsPages.js';
 import {
   RecruiterAddWorkerPage,
@@ -48,6 +55,10 @@ function AppRoutes() {
 
       {/* Agency Desktop Area */}
       <Route
+        path="/dashboard"
+        element={authed && me ? <AgencyLayout me={me}><DashboardPage /></AgencyLayout> : <Navigate to="/login" replace />}
+      />
+      <Route
         path="/setup/clients"
         element={authed && me ? <AgencyLayout me={me}><ClientsPage /></AgencyLayout> : <Navigate to="/login" replace />}
       />
@@ -74,6 +85,22 @@ function AppRoutes() {
       <Route
         path="/approvals"
         element={authed && me ? <AgencyLayout me={me}><ApprovalsPage /></AgencyLayout> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/change-requests"
+        element={authed && me ? <AgencyLayout me={me}><ChangeRequestsPage /></AgencyLayout> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/payslips"
+        element={authed && me ? <AgencyLayout me={me}><PayslipsPage /></AgencyLayout> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/queries"
+        element={authed && me ? <AgencyLayout me={me}><QueriesPage /></AgencyLayout> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/platform"
+        element={authed && me ? <AgencyLayout me={me}><PlatformPage /></AgencyLayout> : <Navigate to="/login" replace />}
       />
       <Route
         path="/records"
@@ -120,7 +147,7 @@ function AppRoutes() {
         element={authed && me ? <ClientPortalLayout me={me}><ClientSettingsPage /></ClientPortalLayout> : <Navigate to="/login" replace />}
       />
 
-      <Route path="*" element={<Navigate to={authed ? '/records' : '/login'} replace />} />
+      <Route path="*" element={<Navigate to={authed ? '/dashboard' : '/login'} replace />} />
     </Routes>
   );
 }

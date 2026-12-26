@@ -91,13 +91,18 @@ export function AgencyLayout({
           </div>
         </div>
         <nav className="app-nav">
-          <NavLink to="/records">Onboarding</NavLink>
+          <NavLink to="/dashboard">Onboarding</NavLink>
+          <NavLink to="/records">Records</NavLink>
           {(isApprover || isAdmin || isHr) && <NavLink to="/approvals">Approvals</NavLink>}
           {(isAdmin || isHr) && <NavLink to="/review">Review</NavLink>}
+          {(isApprover || roles.includes('payroll') || isAdmin || isHr) && <NavLink to="/change-requests">Change requests</NavLink>}
+          {roles.includes('payroll') && <NavLink to="/payslips">Payslips</NavLink>}
+          {(isAdmin || isHr) && <NavLink to="/queries">Queries</NavLink>}
           {isAdmin && <NavLink to="/setup/clients">Clients and setup</NavLink>}
           {isAdmin && <NavLink to="/setup/recruiters">Recruiters</NavLink>}
           {isAdmin && <NavLink to="/setup/users">Users</NavLink>}
           {isAdmin && <NavLink to="/audit">Audit</NavLink>}
+          {roles.includes('platform_admin') && <NavLink to="/platform">Platform</NavLink>}
         </nav>
       </header>
       <main className="page-main">{children}</main>

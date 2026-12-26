@@ -47,3 +47,8 @@ export type {
   RecordEvent,
   TransitionResult,
 } from './stateMachine.js';
+export {
+  extractEmployeeCodeFromPayslip,
+  extractNetPayFromText,
+  matchPayslipCode,
+} from './payslipMatcher.js';

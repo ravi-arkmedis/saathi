@@ -6,6 +6,8 @@ import {
   assertDistinctApprovers,
   decryptColumn,
   encryptColumn,
+  extractEmployeeCodeFromPayslip,
+  extractNetPayFromText,
   formatEmployeeCode,
   generateOtpCode,
   generateTotpSecret,
@@ -20,6 +22,7 @@ import {
   maskAccountNumber,
   maskMobile,
   maskPan,
+  matchPayslipCode,
   nextAllowedSendTimeIst,
   normaliseIndianMobile,
   parseBankDetailsMessage,
@@ -154,6 +157,19 @@ describe('@saathi/core — Validators, Bank Parser, Name Match & Quiet Hours (SP
     const daytime = new Date('2026-12-28T05:30:00Z');
     expect(isQuietHoursIst(daytime)).toBe(false);
     expect(nextAllowedSendTimeIst(daytime).toISOString()).toBe(daytime.toISOString());
+  });
+
+  it('extracts payslip employee codes, net pay, and 1-char typo suggestions (US-509/510)', () => {
+    expect(extractEmployeeCodeFromPayslip('CLI01-0147_Jan2027.pdf', '', 'CLI01')).toBe('CLI01-0147');
+    expect(extractEmployeeCodeFromPayslip('slip.pdf', 'Employee Code: CLI01-0147 Net Pay: ₹16,500', 'CLI01')).toBe('CLI01-0147');
+    expect(extractNetPayFromText('Net Pay: ₹16,500.00')).toBe('₹16,500.00');
+
+    const exact = matchPayslipCode('CLI01-0147', ['CLI01-0147', 'CLI01-0148']);
+    expect(exact.matchedCode).toBe('CLI01-0147');
+
+    const typo = matchPayslipCode('CLI01-0149', ['CLI01-0147', 'CLI01-0148']);
+    expect(typo.matchedCode).toBeNull();
+    expect(typo.suggestedCode).toBe('CLI01-0147');
   });
 });
 

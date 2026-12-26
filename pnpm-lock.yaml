@@ -316,6 +316,12 @@ importers:
       '@saathi/adapters':
         specifier: workspace:*
         version: link:../../packages/adapters
+      '@saathi/bot':
+        specifier: workspace:*
+        version: link:../../packages/bot
+      '@saathi/channels':
+        specifier: workspace:*
+        version: link:../../packages/channels
       '@saathi/core':
         specifier: workspace:*
         version: link:../../packages/core

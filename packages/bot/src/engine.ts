@@ -278,7 +278,7 @@ export async function handleBotTurn(
     return { nextState: state, outbound: [makeMenuMessage(state.lang)], domainEvents };
   }
 
-  // Worker Menu actions (US-703, US-704)
+  // Worker Menu actions (US-703, US-704, US-601, US-901)
   if (input.kind === 'list_reply' && input.id.startsWith('menu:')) {
     if (input.id === 'menu:withdraw') {
       domainEvents.push({ type: 'CONSENT_WITHDRAWN' });
@@ -289,7 +289,7 @@ export async function handleBotTurn(
       };
     }
     if (input.id === 'menu:talk') {
-      domainEvents.push({ type: 'QUERY_OPENED', payload: { topic: 'joining' } });
+      domainEvents.push({ type: 'QUERY_OPENED', payload: { topic: 'joining', text: 'Worker requested help from menu' } });
       return {
         nextState: state,
         outbound: [
@@ -304,6 +304,39 @@ export async function handleBotTurn(
         domainEvents,
       };
     }
+    if (input.id === 'menu:change') {
+      return {
+        nextState: { ...state, step: 'change:pick' },
+        outbound: [
+          {
+            kind: 'list',
+            body: 'क्या बदलना है? चुनें 👇 (नाम और जन्म तिथि आधार से जुड़ी हैं, इन्हें यहाँ नहीं बदला जा सकता)',
+            button: 'चुनें',
+            sections: [
+              {
+                rows: [
+                  { id: 'cr:bank', title: 'बैंक खाता' },
+                  { id: 'cr:mobile', title: 'मोबाइल नंबर' },
+                  { id: 'cr:address', title: 'पता' },
+                  { id: 'cr:nominee', title: 'नॉमिनी' },
+                ],
+              },
+            ],
+          },
+        ],
+        domainEvents,
+      };
+    }
+  }
+
+  // Payslip follow-up button "Ask a question" (S30, US-510)
+  if (input.kind === 'button_reply' && input.id === 'payslip:ask') {
+    domainEvents.push({ type: 'QUERY_OPENED', payload: { topic: 'payslip', text: 'Worker asked a question on payslip' } });
+    return {
+      nextState: state,
+      outbound: [{ kind: 'text', body: 'आपका सैलरी स्लिप सवाल OM HR टीम को भेज दिया गया है। वे जल्द ही यहीं जवाब देंगे।' }],
+      domainEvents,
+    };
   }
 
   // Assisted OTP match when worker replies with a 6-digit code in idle / assist_otp_wait (US-204)
@@ -1496,6 +1529,98 @@ export async function handleBotTurn(
             ],
           },
         ],
+        domainEvents,
+      };
+    }
+
+    // -----------------------------------------------------------------------
+    // E6 · Change Request Flow (S32, US-601, Rule 10.2.19)
+    // -----------------------------------------------------------------------
+    case 'change:pick': {
+      if (input.kind === 'list_reply' && input.id.startsWith('cr:')) {
+        const fieldGroup = input.id.slice(3) as 'bank' | 'mobile' | 'address' | 'nominee';
+        const prompt =
+          fieldGroup === 'bank'
+            ? 'कृपया नया बैंक खाता नंबर, IFSC कोड और खाते में नाम लिखें। (पहले ₹1 जाँच होगी)'
+            : fieldGroup === 'mobile'
+              ? 'कृपया अपना नया 10 अंकों का मोबाइल नंबर लिखें।'
+              : fieldGroup === 'address'
+                ? 'कृपया अपना नया पूरा पता लिखें।'
+                : 'कृपया नए नॉमिनी का नाम, रिश्ता और जन्म तिथि लिखें।';
+        return {
+          nextState: { ...state, step: 'change:value', stepData: { ...state.stepData, crFieldGroup: fieldGroup } },
+          outbound: [{ kind: 'text', body: prompt }],
+          domainEvents,
+        };
+      }
+      return { nextState: state, outbound: [{ kind: 'text', body: 'कृपया सूची में से बदलाव चुनें।' }], domainEvents };
+    }
+
+    case 'change:value': {
+      const val = await resolveTextOrVoice(input, state.lang, 'change:value', ctx);
+      if (!val) {
+        return { nextState: state, outbound: [{ kind: 'text', body: 'कृपया नया विवरण लिखें।' }], domainEvents };
+      }
+      const fieldGroup = String(state.stepData.crFieldGroup ?? 'address');
+
+      if (fieldGroup === 'bank') {
+        const parsed = parseBankDetailsMessage(val);
+        if (!parsed) {
+          return {
+            nextState: state,
+            outbound: [{ kind: 'text', body: 'कृपया नया खाता नंबर, IFSC और नाम एक साथ लिखें।' }],
+            domainEvents,
+          };
+        }
+        const ifscInfo = ctx.lookupIfsc
+          ? await ctx.lookupIfsc(parsed.ifsc)
+          : { bank: 'HDFC Bank', branch: 'Chakan' };
+        const pd = ctx.pennyDrop
+          ? await ctx.pennyDrop({ accountNumber: parsed.accountNumber, ifsc: parsed.ifsc, expectedName: parsed.holderName })
+          : { status: 'success' as const, holderName: parsed.holderName.toUpperCase(), ref: 'CR_PD' };
+
+        if (!ifscInfo || pd.status !== 'success') {
+          return {
+            nextState: state,
+            outbound: [{ kind: 'text', body: '₹1 जाँच में नया बैंक खाता मान्य नहीं मिला। कृपया जांच कर दोबारा लिखें।' }],
+            domainEvents,
+          };
+        }
+
+        const newBank = {
+          accountNumber: parsed.accountNumber,
+          last4: parsed.accountNumber.slice(-4),
+          ifsc: parsed.ifsc,
+          bankName: ifscInfo.bank,
+          branch: ifscInfo.branch,
+          holderNameTyped: parsed.holderName,
+          holderNameBank: pd.holderName ?? parsed.holderName,
+          pennydropRef: pd.ref,
+          matchScore: scoreNameMatch(parsed.holderName, pd.holderName ?? parsed.holderName),
+        };
+        domainEvents.push({ type: 'CHANGE_REQUEST_CREATED', payload: { fieldGroup: 'bank', newValue: newBank } });
+        return {
+          nextState: { ...state, step: 'idle' },
+          outbound: [
+            {
+              kind: 'text',
+              body: `✓ ₹1 जाँच सफल (${ifscInfo.bank} · ${maskAccountNumber(parsed.accountNumber)})\n📨 बदलाव अनुरोध दर्ज किया गया। स्वीकृति होने तक सैलरी पुराने खाते में जाएगी।`,
+            },
+          ],
+          domainEvents,
+        };
+      }
+
+      const newValue =
+        fieldGroup === 'address'
+          ? { formatted: val }
+          : fieldGroup === 'mobile'
+            ? { phone: val }
+            : { name: val };
+      domainEvents.push({ type: 'CHANGE_REQUEST_CREATED', payload: { fieldGroup, newValue } });
+      return {
+        nextState: { ...state, step: 'idle' },
+        outbound: [{ kind: 'text', body: `📨 बदलाव अनुरोध दर्ज किया गया (${fieldGroup})। स्वीकृति के बाद आपको सूचित किया जाएगा।` }],
         domainEvents,
       };
     }

@@ -31,3 +31,14 @@ This document records implementation choices made where `SPEC.md` is intentional
 - **Context**: Workers opening a drawn-signature link (`/s/:token`) from WhatsApp have no agency session cookie, yet `signing_links` has `FORCE ROW LEVEL SECURITY` enabled.
 - **Decision**: Added an additive `SELECT` RLS policy (`signing_link_token_lookup`) permitting a read of the single row matching `token_hash = NULLIF(current_setting('app.signing_token_hash', true), '')`. `GET/POST /api/v1/sign/:token` sets transaction-local `app.signing_token_hash` to resolve `agency_id`, then executes all mutations inside `withAgencyTx(prisma, agency_id, ...)`. No cross-agency listing or enumeration is possible.
 
+## M6-01 · Scheduled Jobs (`pg-boss`) with Deterministic Fake-Clock Support
+- **Context**: `SPEC.md` Sections 10.2 & 15 require quiet-hours enforcement (21:00–08:00 IST), 4h/24h/72h reminders, 10:00/17:00 IST recruiter & manager alerts, 10:00/15:00 working-day approver digests, 23:59 month-end auto-close, 09:00 payslip delivery, 24h photo purge, and 7d/90d retention purges — all verifiable without waiting for wall-clock time.
+- **Decision**: Every job handler in `apps/worker/src/jobs.ts` accepts an injectable `now: Date` parameter and is wired to `pg-boss` cron schedules in `apps/worker/src/index.ts`. Agency iteration queries `Agency` in platform scope (`withPlatformTx`) and executes all tenant business work strictly inside `withAgencyTx(prisma, agency.id, ...)`, preserving full RLS isolation.
+
+## M7-01 · Payslip Matching Without Word-Boundary Underscore False Negatives
+- **Context**: Payroll files frequently use underscores adjacent to employee codes (e.g., `CLI01-0147_Jan2027.pdf`). Standard regex `\b` treats `_` as a word character and misses matches before `_`.
+- **Decision**: `packages/core/src/payslipMatcher.ts` matches `<prefix>-<4+ digits>` using alphanumeric lookarounds `(?<![A-Z0-9])` / `(?![A-Z0-9])`, checking the filename first and falling back to PDF text extraction, and proposes 1-edit-distance Levenshtein suggestions for unmatched files while strictly blocking unmatched payslips from delivery.
+
+## M8-01 · Production Packaging for Utho Cloud (India)
+- **Context**: `SPEC.md` D11/D17/Section 18 target Utho Cloud VM + Utho Managed PostgreSQL + Utho S3-compatible Object Storage with Caddy automatic TLS and GitHub Actions deployment.
+- **Decision**: Added multi-stage `docker/backend.Dockerfile` (`runtime-api` + `runtime-worker`, excluding `apps/simulator`), `docker/frontend.Dockerfile` + `deploy/Caddyfile` (serving `apps/web` + `apps/sign` with HSTS/CSP/security headers and reverse-proxying `/api` and `/webhooks`), `docker-compose.prod.yml`, `.github/workflows/deploy.yml` (privacy gate + `prisma migrate deploy` + SSH deploy), and `docs/RUNBOOK.md`.

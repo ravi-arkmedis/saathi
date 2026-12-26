@@ -1,0 +1,60 @@
+# Production Docker Compose stack for Utho Cloud VM (India) — SPEC Section 19.2
+# Connects to Utho Managed PostgreSQL 16 and Utho Object Storage (S3-compatible).
+services:
+  api:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+      target: runtime-api
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      NODE_ENV: production
+      API_PORT: 3000
+      API_HOST: 0.0.0.0
+      TZ: Asia/Kolkata
+    networks:
+      - saathi_net
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+      target: runtime-worker
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      NODE_ENV: production
+      TZ: Asia/Kolkata
+    depends_on:
+      - api
+    networks:
+      - saathi_net
+
+  caddy:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+    networks:
+      - saathi_net
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+networks:
+  saathi_net:
+    driver: bridge

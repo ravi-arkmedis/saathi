@@ -245,11 +245,14 @@ export async function withAgencyTx<T>(
   fn: (tx: Prisma.TransactionClient) => Promise<T>,
 ): Promise<T> {
   assertValidAgencyId(agencyId);
-  return prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT set_config('app.agency_id', ${agencyId}, true)`;
-    await tx.$executeRaw`SELECT set_config('app.platform_bypass', 'off', true)`;
-    return fn(tx);
-  });
+  return prisma.$transaction(
+    async (tx) => {
+      await tx.$executeRaw`SELECT set_config('app.agency_id', ${agencyId}, true)`;
+      await tx.$executeRaw`SELECT set_config('app.platform_bypass', 'off', true)`;
+      return fn(tx);
+    },
+    { maxWait: 15_000, timeout: 15_000 },
+  );
 }
 
 /**
@@ -260,9 +263,12 @@ export async function withPlatformTx<T>(
   prisma: PrismaClient,
   fn: (tx: Prisma.TransactionClient) => Promise<T>,
 ): Promise<T> {
-  return prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT set_config('app.agency_id', '', true)`;
-    await tx.$executeRaw`SELECT set_config('app.platform_bypass', 'on', true)`;
-    return fn(tx);
-  });
+  return prisma.$transaction(
+    async (tx) => {
+      await tx.$executeRaw`SELECT set_config('app.agency_id', '', true)`;
+      await tx.$executeRaw`SELECT set_config('app.platform_bypass', 'on', true)`;
+      return fn(tx);
+    },
+    { maxWait: 15_000, timeout: 15_000 },
+  );
 }

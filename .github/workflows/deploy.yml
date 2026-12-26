@@ -1,0 +1,53 @@
+name: Release & Deploy to Utho
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment || 'production' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.21.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install & verify privacy guard + build
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm check:privacy
+          pnpm db:generate
+          pnpm build
+      - name: Run database migrations (release step)
+        if: ${{ secrets.DATABASE_URL != '' }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: pnpm db:deploy
+      - name: Deploy containers to Utho VM via SSH
+        if: ${{ secrets.UTHO_SSH_HOST != '' }}
+        env:
+          UTHO_SSH_HOST: ${{ secrets.UTHO_SSH_HOST }}
+          UTHO_SSH_USER: ${{ secrets.UTHO_SSH_USER }}
+          UTHO_SSH_KEY: ${{ secrets.UTHO_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$UTHO_SSH_KEY" > ~/.ssh/utho_deploy
+          chmod 600 ~/.ssh/utho_deploy
+          ssh-keyscan -H "$UTHO_SSH_HOST" >> ~/.ssh/known_hosts
+          ssh -i ~/.ssh/utho_deploy "${UTHO_SSH_USER}@${UTHO_SSH_HOST}" "cd /opt/saathi && git fetch --tags && git checkout ${GITHUB_REF_NAME} && docker compose -f docker-compose.prod.yml up -d --build --remove-orphans"
