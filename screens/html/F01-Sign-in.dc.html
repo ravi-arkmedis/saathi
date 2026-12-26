@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#075e54}a:hover{color:#04403a}
+</style>
+</helmet>
+<div style="min-height: 1000px; display: grid; grid-template-columns: 1fr 1fr; background: #f3f5f2; color: #11201a; font-family: Figtree, sans-serif">
+<div style="background: #075e54; color: #ffffff; padding: 64px; display: flex; flex-direction: column; justify-content: space-between">
+<div style="font-size: 28px; font-weight: 800">Saathi</div>
+<div><div style="font-size: 44px; font-weight: 800; line-height: 1.15">Every worker verified,<br>paid right and heard.</div><p style="font-size: 18px; opacity: .85; margin-top: 16px">For OM HR, supervisors, authorised signatories, payroll and recruiters.</p></div>
+<div style="font-size: 14px; opacity: .75">Workers never sign in here. They use WhatsApp.</div></div>
+<div style="display: grid; place-items: center; padding: 48px">
+<div style="width: 440px; display: flex; flex-direction: column; gap: 20px">
+<section style="background: #ffffff; border: 1px solid #dde4df; border-radius: 16px; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: center"><h1 style="margin: 0; font-size: 26px; font-weight: 800">Sign in</h1><button style="min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid #dde4df; background: #fff; font: 600 14px Figtree, 'Noto Sans Devanagari', sans-serif">हिंदी</button></div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Mobile number<span style="min-height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid #dde4df; border-radius: 10px; font-size: 17px; font-weight: 400"><span style="color: #5a6a63">+91</span> 98XXX X2210</span></label>
+<div style="font-size: 14px; color: #0e7a4f; font-weight: 600">✓ Code sent by SMS and WhatsApp</div>
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 600">Enter the 6-digit code<span style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px"><span style="height: 54px; border: 1px solid #dde4df; border-radius: 10px; display: grid; place-items: center; font-size: 22px; font-weight: 700">4</span><span style="height: 54px; border: 1px solid #dde4df; border-radius: 10px; display: grid; place-items: center; font-size: 22px; font-weight: 700">8</span><span style="height: 54px; border: 1px solid #dde4df; border-radius: 10px; display: grid; place-items: center; font-size: 22px; font-weight: 700">1</span><span style="height: 54px; border: 2px solid #075e54; border-radius: 10px; display: grid; place-items: center; font-size: 22px; font-weight: 700"></span><span style="height: 54px; border: 1px solid #dde4df; border-radius: 10px; display: grid; place-items: center; font-size: 22px; font-weight: 700"></span><span style="height: 54px; border: 1px solid #dde4df; border-radius: 10px; display: grid; place-items: center; font-size: 22px; font-weight: 700"></span></span></label>
+<button style="min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #075e54; background: #075e54; color: #ffffff; font: 600 14px Figtree, sans-serif; white-space: nowrap">Sign in</button>
+<div style="display: flex; justify-content: space-between; font-size: 14px"><a href="#">Resend code in 0:24</a><a href="#">Use email instead</a></div></section>
+<section style="background: #ffffff; border: 1px solid #dde4df; border-radius: 16px; padding: 20px; font-size: 14px; line-height: 1.6"><b>Extra step for admin and payroll</b><br>After the code, approve the sign-in in your authenticator app. Sessions end after 30 minutes without use. Each sign-in is recorded in the audit log.</section>
+</div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

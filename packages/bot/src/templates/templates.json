@@ -1,0 +1,167 @@
+[
+  {
+    "name": "assist_otp",
+    "category": "AUTHENTICATION",
+    "variables": ["recruiter", "client", "location", "code"],
+    "bodies": {
+      "hi": "नमस्ते! रिक्रूटर {{1}} ने {{2}}, {{3}} के लिए आपकी जॉइनिंग शुरू की है। आगे बढ़ने के लिए यह कोड यहाँ भेजें: {{4}} (किसी के साथ साझा न करें)",
+      "or": "ନମସ୍କାର! ରିକ୍ରୁଟର {{1}} {{2}}, {{3}} ପାଇଁ ଆପଣଙ୍କ ଯୋଗଦାନ ଆରମ୍ଭ କରିଛନ୍ତି। ଆଗକୁ ବଢ଼ିବାକୁ ଏହି କୋଡ୍ ପଠାନ୍ତୁ: {{4}} (କାହାକୁ ଦିଅନ୍ତୁ ନାହିଁ)",
+      "bn": "নমস্কার! রিক্রুটার {{1}} {{2}}, {{3}}-এর জন্য আপনার জয়েনিং শুরু করেছেন। এগিয়ে যেতে এই কোডটি পাঠান: {{4}} (কারও সাথে শেয়ার করবেন না)",
+      "en": "Hello! Recruiter {{1}} started your joining for {{2}}, {{3}}. Reply with this code to continue: {{4}} (do not share this code)"
+    }
+  },
+  {
+    "name": "form_accept_otp",
+    "category": "AUTHENTICATION",
+    "variables": ["code", "form_name"],
+    "bodies": {
+      "hi": "{{2}} को स्वीकार करने के लिए यह कोड यहाँ भेजें: {{1}} (10 मिनट तक मान्य)",
+      "or": "{{2}} ଗ୍ରହଣ କରିବାକୁ ଏହି କୋଡ୍ ପଠାନ୍ତୁ: {{1}} (10 ମିନିଟ୍ ପାଇଁ ବୈଧ)",
+      "bn": "{{2}} গ্রহণ করতে এই কোডটি পাঠান: {{1}} (১০ মিনিটের জন্য বৈধ)",
+      "en": "Reply with code {{1}} to accept {{2}} (valid for 10 minutes)"
+    }
+  },
+  {
+    "name": "staff_signin_otp",
+    "category": "AUTHENTICATION",
+    "variables": ["code"],
+    "bodies": {
+      "hi": "Saathi लॉगिन कोड: {{1}}। यह 5 मिनट तक मान्य है। इसे किसी को न बताएं।",
+      "or": "Saathi ଲଗଇନ୍ କୋଡ୍: {{1}}। ଏହା 5 ମିନିଟ୍ ପାଇଁ ବୈଧ।",
+      "bn": "Saathi লগইন কোড: {{1}}। এটি ৫ মিনিটের জন্য বৈধ।",
+      "en": "Your Saathi sign-in code is {{1}}. Valid for 5 minutes. Do not share it."
+    }
+  },
+  {
+    "name": "resume_reminder",
+    "category": "UTILITY",
+    "variables": ["name", "pending_item"],
+    "bodies": {
+      "hi": "नमस्ते {{1}} जी, आपकी जॉइनिंग में {{2}} बाकी है। पूरा करने के लिए इसी चैट में जवाब दें।",
+      "or": "ନମସ୍କାର {{1}} ଜୀ, ଆପଣଙ୍କ ଯୋଗଦାନରେ {{2}} ବାକି ଅଛି। ସମ୍ପୂର୍ଣ୍ଣ କରିବାକୁ ଏଠାରେ ଉତ୍ତର ଦିଅନ୍ତୁ।",
+      "bn": "নমস্কার {{1}} জি, আপনার জয়েনিংয়ে {{2}} বাকি আছে। সম্পূর্ণ করতে এখানে উত্তর দিন।",
+      "en": "Hello {{1}}, {{2}} is still pending for your joining. Reply here to continue."
+    }
+  },
+  {
+    "name": "review_update",
+    "category": "UTILITY",
+    "variables": ["name", "outcome", "next_step"],
+    "bodies": {
+      "hi": "नमस्ते {{1}} जी, हमारी टीम ने जांच पूरी कर ली है: {{2}}। अगला कदम: {{3}}।",
+      "or": "ନମସ୍କାର {{1}} ଜୀ, ଆମ ଟିମ୍ ଯାଞ୍ଚ ସମ୍ପୂର୍ଣ୍ଣ କରିଛି: {{2}}। ପରବର୍ତ୍ତୀ ପଦକ୍ଷେପ: {{3}}।",
+      "bn": "নমস্কার {{1}} জি, আমাদের টিম যাচাই সম্পন্ন করেছে: {{2}}। পরবর্তী ধাপ: {{3}}।",
+      "en": "Hello {{1}}, our team finished reviewing your case: {{2}}. Next step: {{3}}."
+    }
+  },
+  {
+    "name": "sent_back",
+    "category": "UTILITY",
+    "variables": ["name", "field", "note"],
+    "bodies": {
+      "hi": "नमस्ते {{1}} जी, कृपया {{2}} ठीक करें। टीम का संदेश: {{3}}।",
+      "or": "ନମସ୍କାର {{1}} ଜୀ, ଦୟାକରି {{2}} ଠିକ୍ କରନ୍ତୁ। ଟିମ୍ ବାର୍ତ୍ତା: {{3}}।",
+      "bn": "নমস্কার {{1}} জি, অনুগ্রহ করে {{2}} ঠিক করুন। টিমের বার্তা: {{3}}।",
+      "en": "Hello {{1}}, please update {{2}}. Reviewer note: {{3}}."
+    }
+  },
+  {
+    "name": "summary_ready",
+    "category": "UTILITY",
+    "variables": ["name"],
+    "bodies": {
+      "hi": "नमस्ते {{1}} जी, दोनों स्वीकृतियाँ पूरी हो गई हैं। कृपया अपनी पूरी जानकारी जांचें और पुष्टि करें।",
+      "or": "ନମସ୍କାର {{1}} ଜୀ, ଦୁଇଟିଯାକ ଅନୁମୋଦନ ସରିଛି। ଦୟାକରି ଆପଣଙ୍କ ସମ୍ପୂର୍ଣ୍ଣ ତଥ୍ୟ ଯାଞ୍ଚ କରି ନିଶ୍ଚିତ କରନ୍ତୁ।",
+      "bn": "নমস্কার {{1}} জি, দুটি অনুমোদনই সম্পন্ন হয়েছে। অনুগ্রহ করে আপনার সম্পূর্ণ তথ্য যাচাই করে নিশ্চিত করুন।",
+      "en": "Hello {{1}}, both approvals are done. Please review and confirm your summary."
+    }
+  },
+  {
+    "name": "onboarded",
+    "category": "UTILITY",
+    "variables": ["name", "employee_code", "report_info", "supervisor"],
+    "bodies": {
+      "hi": "🎉 बधाई हो {{1}} जी! आप जुड़ गए हैं। कर्मचारी कोड: {{2}}। रिपोर्टिंग: {{3}}। सुपरवाइज़र: {{4}}।",
+      "or": "🎉 ଅଭିନନ୍ଦନ {{1}} ଜୀ! ଆପଣ ଯୋଗ ଦେଇଛନ୍ତି। କର୍ମଚାରୀ କୋଡ୍: {{2}}। ରିପୋର୍ଟିଂ: {{3}}। ସୁପରଭାଇଜର୍: {{4}}।",
+      "bn": "🎉 অভিনন্দন {{1}} জি! আপনার জয়েনিং সম্পন্ন। কর্মচারী কোড: {{2}}। রিপোর্টিং: {{3}}। সুপারভাইজার: {{4}}।",
+      "en": "🎉 Congratulations {{1}}! You are onboarded. Employee code: {{2}}. Reporting: {{3}}. Supervisor: {{4}}."
+    }
+  },
+  {
+    "name": "month_end_closed",
+    "category": "UTILITY",
+    "variables": ["name", "client"],
+    "bodies": {
+      "hi": "नमस्ते {{1}} जी, जवाब न मिलने के कारण {{2}} के लिए आपकी अधूरी जॉइनिंग माह-अंत में बंद हो गई। आप कभी भी फिर से शुरू कर सकते हैं।",
+      "or": "ନମସ୍କାର {{1}} ଜୀ, ଉତ୍ତର ନମିଳିବାରୁ {{2}} ପାଇଁ ଆପଣଙ୍କ ଅଧା ଯୋଗଦାନ ବନ୍ଦ ହୋଇଛି। ଆପଣ ପୁଣି ଆରମ୍ଭ କରିପାରିବେ।",
+      "bn": "নমস্কার {{1}} জি, উত্তর না পাওয়ায় {{2}}-এর অসম্পূর্ণ জয়েনিং মাস শেষে বন্ধ হয়েছে। আপনি আবার শুরু করতে পারেন।",
+      "en": "Hello {{1}}, your incomplete joining for {{2}} was closed at month-end due to no reply. You can start again anytime."
+    }
+  },
+  {
+    "name": "payslip",
+    "category": "UTILITY",
+    "variables": ["month", "employee_code", "net_pay"],
+    "bodies": {
+      "hi": "{{1}} की सैलरी स्लिप तैयार है। कर्मचारी कोड: {{2}} · शुद्ध वेतन: {{3}}।",
+      "or": "{{1}} ର ଦରମା ସ୍ଲିପ୍ ପ୍ରସ୍ତୁତ। କର୍ମଚାରୀ କୋଡ୍: {{2}} · ନେଟ୍ ଦରମା: {{3}}।",
+      "bn": "{{1}}-এর স্যালারি স্লিপ প্রস্তুত। কর্মচারী কোড: {{2}} · নেট বেতন: {{3}}।",
+      "en": "Your salary slip for {{1}} is ready. Employee code: {{2}} · Net pay: {{3}}."
+    }
+  },
+  {
+    "name": "change_received",
+    "category": "UTILITY",
+    "variables": ["cr_number", "field"],
+    "bodies": {
+      "hi": "📨 अनुरोध दर्ज हुआ: {{1}} ({{2}} बदलाव)। स्वीकृति होने तक पुरानी जानकारी ही लागू रहेगी।",
+      "or": "📨 ଅନୁରୋଧ ପଞ୍ଜୀକୃତ ହେଲା: {{1}} ({{2}} ପରିବର୍ତ୍ତନ)। ଅନୁମୋଦନ ପର୍ଯ୍ୟନ୍ତ ପୁରୁଣା ତଥ୍ୟ ଚାଲିବ।",
+      "bn": "📨 অনুরোধ নথিভুক্ত হয়েছে: {{1}} ({{2}} পরিবর্তন)। অনুমোদন না হওয়া পর্যন্ত পুরনো তথ্য কার্যকর থাকবে।",
+      "en": "📨 Request logged: {{1}} ({{2}} change). Previous details remain active until approved."
+    }
+  },
+  {
+    "name": "change_result",
+    "category": "UTILITY",
+    "variables": ["cr_number", "outcome", "detail"],
+    "bodies": {
+      "hi": "बदलाव अनुरोध {{1}} का परिणाम: {{2}}। विवरण: {{3}}।",
+      "or": "ପରିବର୍ତ୍ତନ ଅନୁରୋଧ {{1}} ର ଫଳାଫଳ: {{2}}। ବିବରଣୀ: {{3}}।",
+      "bn": "পরিবর্তন অনুরোধ {{1}}-এর ফলাফল: {{2}}। বিবরণ: {{3}}।",
+      "en": "Update on change request {{1}}: {{2}}. Details: {{3}}."
+    }
+  },
+  {
+    "name": "recruiter_pending",
+    "category": "UTILITY",
+    "variables": ["recruiter", "count", "list"],
+    "bodies": {
+      "hi": "नमस्ते {{1}}, आपके {{2}} वर्कर पेंडिंग हैं:\n{{3}}",
+      "or": "ନମସ୍କାର {{1}}, ଆପଣଙ୍କର {{2}} ଜଣ କର୍ମୀ ବାକି ଅଛନ୍ତି:\n{{3}}",
+      "bn": "নমস্কার {{1}}, আপনার {{2}} জন কর্মী পেন্ডিং আছেন:\n{{3}}",
+      "en": "Hi {{1}}, you have {{2}} pending workers:\n{{3}}"
+    }
+  },
+  {
+    "name": "manager_rollup",
+    "category": "UTILITY",
+    "variables": ["manager", "lines", "totals"],
+    "bodies": {
+      "hi": "टीम सारांश ({{1}}):\n{{2}}\nकुल: {{3}}",
+      "or": "ଟିମ୍ ସାରାଂଶ ({{1}}):\n{{2}}\nମୋଟ: {{3}}",
+      "bn": "টিম সারাংশ ({{1}}):\n{{2}}\nমোট: {{3}}",
+      "en": "Team roll-up ({{1}}):\n{{2}}\nTotals: {{3}}"
+    }
+  },
+  {
+    "name": "approver_digest",
+    "category": "UTILITY",
+    "variables": ["approver", "count"],
+    "bodies": {
+      "hi": "नमस्ते {{1}}, {{2}} जॉइनिंग रिकॉर्ड आपकी स्वीकृति के लिए प्रतीक्षा में हैं। कृपया Saathi पोर्टल खोलें।",
+      "or": "ନମସ୍କାର {{1}}, {{2}} ଟି ରେକର୍ଡ ଆପଣଙ୍କ ଅନୁମୋଦନ ପାଇଁ ଅପେକ୍ଷାରେ ଅଛି।",
+      "bn": "নমস্কার {{1}}, {{2}} টি রেকর্ড আপনার অনুমোদনের অপেক্ষায় আছে।",
+      "en": "Hi {{1}}, {{2}} onboarding records are waiting for your approval on Saathi."
+    }
+  }
+]

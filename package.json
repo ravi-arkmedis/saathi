@@ -1,0 +1,39 @@
+{
+  "name": "saathi",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "pnpm -r --if-present build",
+    "dev:api": "pnpm --filter @saathi/api dev",
+    "dev:simulator": "pnpm --filter @saathi/simulator dev",
+    "dev:web": "pnpm --filter @saathi/web dev",
+    "dev:worker": "pnpm --filter @saathi/worker dev",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "eslint .",
+    "format:check": "prettier --check .",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check:privacy": "node scripts/check-aadhaar-privacy.mjs",
+    "db:generate": "pnpm --filter @saathi/db generate",
+    "db:migrate": "pnpm --filter @saathi/db migrate:dev",
+    "db:deploy": "pnpm --filter @saathi/db migrate:deploy",
+    "db:seed": "pnpm --filter @saathi/db seed",
+    "templates:export": "pnpm --filter @saathi/bot export-templates"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.18.0",
+    "@types/node": "^22.10.0",
+    "eslint": "^9.18.0",
+    "prettier": "^3.4.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.20.0",
+    "vitest": "^2.1.8"
+  }
+}

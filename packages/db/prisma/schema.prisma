@@ -1,0 +1,821 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums (SPEC Section 9)
+// ---------------------------------------------------------------------------
+
+enum AgencyStatus {
+  active
+  suspended
+  inactive
+}
+
+enum WaMode {
+  own
+  shared
+}
+
+enum Status {
+  active
+  invited
+  inactive
+}
+
+enum Lang {
+  hi
+  or
+  bn
+  en
+}
+
+enum ReplyMode {
+  voice
+  text
+}
+
+enum DocType {
+  aadhaar
+  pan
+  marksheet_10
+  marksheet_12
+  bank
+  photo
+  driving_licence
+}
+
+enum ConsentMethod {
+  otp
+  drawn_signature
+  aadhaar_esign
+}
+
+enum Role {
+  admin
+  hr
+  approver
+  payroll
+  recruiter
+  client_hr
+  platform_admin
+}
+
+enum Route {
+  self
+  assisted
+  voice_consent
+}
+
+enum RecordStatus {
+  started
+  identity_confirmed
+  consent_pending_review
+  collecting_documents
+  in_review
+  forms_pending
+  awaiting_approval_1
+  awaiting_approval_2
+  sent_back
+  awaiting_worker_confirmation
+  worker_correcting
+  confirmed
+  closed
+}
+
+enum DocStatus {
+  asked
+  received
+  read
+  confirmed
+  failed
+  in_review
+  verified
+  skipped
+}
+
+enum ReviewType {
+  bank_name_mismatch
+  unreadable_document
+  aadhaar_unverified
+  voice_consent
+}
+
+// ---------------------------------------------------------------------------
+// 9.1 Tenancy & Organisation
+// ---------------------------------------------------------------------------
+
+model Agency {
+  id                String       @id
+  name              String
+  legalName         String       @map("legal_name")
+  status            AgencyStatus @default(active)
+  consentEntityName String       @map("consent_entity_name")
+  defaultLanguage   Lang         @default(hi) @map("default_language")
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+  createdBy         String       @default("system") @map("created_by")
+
+  whatsappNumbers  WhatsAppNumber[]
+  companies        Company[]
+  clients          Client[]
+  users            User[]
+  formTemplates    FormTemplate[]
+  records          OnboardingRecord[]
+  workerLinks      WorkerAgencyLink[]
+  conversations    Conversation[]
+
+  @@map("agencies")
+}
+
+model WhatsAppNumber {
+  id            String   @id
+  agencyId      String?  @map("agency_id")
+  mode          WaMode
+  wabaId        String   @map("waba_id")
+  phoneNumberId String   @unique @map("phone_number_id")
+  displayNumber String   @map("display_number")
+  displayName   String   @map("display_name")
+  accessToken   String   @map("access_token") // encrypted AES-256-GCM
+  status        String   @default("active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  createdBy     String   @default("system") @map("created_by")
+
+  agency        Agency?        @relation(fields: [agencyId], references: [id])
+  conversations Conversation[]
+
+  @@index([agencyId])
+  @@map("whatsapp_numbers")
+}
+
+model Company {
+  id        String   @id
+  agencyId  String   @map("agency_id")
+  name      String
+  status    Status   @default(active)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  createdBy String   @default("system") @map("created_by")
+
+  agency  Agency   @relation(fields: [agencyId], references: [id])
+  clients Client[]
+
+  @@index([agencyId])
+  @@map("companies")
+}
+
+model Client {
+  id                     String   @id
+  agencyId               String   @map("agency_id")
+  companyId              String   @map("company_id")
+  name                   String
+  location               String
+  codePrefix             String   @map("code_prefix")
+  nextCodeNumber         Int      @default(1) @map("next_code_number")
+  codePrefixLocked       Boolean  @default(false) @map("code_prefix_locked")
+  payslipDay             Int      @map("payslip_day") // 1-28
+  monthEndDay            Int      @default(31) @map("month_end_day") // 1-31 clamped
+  clientHrEmails         String[] @map("client_hr_emails")
+  payrollHeadUserId      String   @map("payroll_head_user_id")
+  approverStep1UserId    String   @map("approver_step1_user_id")
+  approverStep2UserId    String   @map("approver_step2_user_id")
+  googleSheetEnabled     Boolean  @default(false) @map("google_sheet_enabled")
+  salaryStructureEnabled Boolean  @default(false) @map("salary_structure_enabled")
+  reportingInfo          Json     @map("reporting_info")
+  sheetTabName           String?  @map("sheet_tab_name")
+  status                 Status   @default(active)
+  createdAt              DateTime @default(now()) @map("created_at")
+  updatedAt              DateTime @updatedAt @map("updated_at")
+  createdBy              String   @default("system") @map("created_by")
+
+  agency             Agency                    @relation(fields: [agencyId], references: [id])
+  company            Company                   @relation(fields: [companyId], references: [id])
+  documentRules      ClientDocumentRule[]
+  formRules          ClientFormRule[]
+  recruiterClients   RecruiterClient[]
+  records            OnboardingRecord[]
+  payslips           Payslip[]
+  notificationEmails ClientNotificationEmail[]
+
+  @@unique([agencyId, codePrefix])
+  @@index([agencyId])
+  @@index([agencyId, companyId])
+  @@map("clients")
+}
+
+model ClientDocumentRule {
+  id             String   @id
+  agencyId       String   @map("agency_id")
+  clientId       String   @map("client_id")
+  docType        DocType  @map("doc_type")
+  required       Boolean
+  order          Int
+  extraQuestions Json?    @map("extra_questions")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  createdBy      String   @default("system") @map("created_by")
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, docType])
+  @@index([agencyId, clientId])
+  @@map("client_document_rules")
+}
+
+model FormTemplate {
+  id          String   @id
+  agencyId    String   @map("agency_id")
+  name        String
+  version     Int      @default(1)
+  files       Json // {hi,or,bn,en: {pdfKey, audioKey}}
+  mergeFields String[] @map("merge_fields")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  createdBy   String   @default("system") @map("created_by")
+
+  agency          Agency           @relation(fields: [agencyId], references: [id])
+  clientFormRules ClientFormRule[]
+
+  @@index([agencyId])
+  @@map("form_templates")
+}
+
+model ClientFormRule {
+  id             String        @id
+  agencyId       String        @map("agency_id")
+  clientId       String        @map("client_id")
+  formTemplateId String        @map("form_template_id")
+  consentMethod  ConsentMethod @default(otp) @map("consent_method")
+  order          Int
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+  createdBy      String        @default("system") @map("created_by")
+
+  client       Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  formTemplate FormTemplate @relation(fields: [formTemplateId], references: [id])
+
+  @@unique([clientId, formTemplateId])
+  @@index([agencyId, clientId])
+  @@map("client_form_rules")
+}
+
+model User {
+  id          String   @id
+  agencyId    String?  @map("agency_id") // null only for platform_admin
+  name        String
+  mobile      String
+  email       String?
+  roles       Role[]
+  clientScope String[] @map("client_scope")
+  clientId    String?  @map("client_id") // set for client_hr
+  managesTeam Boolean  @default(false) @map("manages_team")
+  managerId   String?  @map("manager_id")
+  totpSecret  String?  @map("totp_secret") // encrypted AES-256-GCM
+  mfaEnabled  Boolean  @default(false) @map("mfa_enabled")
+  status      Status   @default(active)
+  language    Lang     @default(en)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  createdBy   String   @default("system") @map("created_by")
+
+  agency           Agency?           @relation(fields: [agencyId], references: [id])
+  sessions         Session[]
+  recruiterClients RecruiterClient[]
+
+  @@unique([agencyId, mobile])
+  @@index([mobile])
+  @@index([agencyId])
+  @@map("users")
+}
+
+model Session {
+  id           String    @id
+  userId       String    @map("user_id")
+  agencyId     String?   @map("agency_id")
+  tokenHash    String    @unique @map("token_hash")
+  mfaVerified  Boolean   @default(false) @map("mfa_verified")
+  lastActiveAt DateTime  @default(now()) @map("last_active_at")
+  expiresAt    DateTime  @map("expires_at")
+  revokedAt    DateTime? @map("revoked_at")
+  ip           String?
+  userAgent    String?   @map("user_agent")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model RecruiterClient {
+  id          String   @id
+  agencyId    String   @map("agency_id")
+  recruiterId String   @map("recruiter_id")
+  clientId    String   @map("client_id")
+  shortCode   String   @map("short_code")
+  qrToken     String   @unique @map("qr_token")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  createdBy   String   @default("system") @map("created_by")
+
+  recruiter User   @relation(fields: [recruiterId], references: [id])
+  client    Client @relation(fields: [clientId], references: [id])
+
+  @@unique([agencyId, clientId, shortCode])
+  @@index([agencyId])
+  @@map("recruiter_clients")
+}
+
+// ---------------------------------------------------------------------------
+// 9.2 Worker & Record
+// ---------------------------------------------------------------------------
+
+// Global worker identity by phone (never owned by a single agency - SPEC Section 5)
+model Worker {
+  id        String     @id
+  phone     String     @unique // E.164 e.g. +919876544471
+  language  Lang?
+  replyMode ReplyMode? @map("reply_mode")
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+  createdBy String     @default("system") @map("created_by")
+
+  agencyLinks   WorkerAgencyLink[]
+  records       OnboardingRecord[]
+  conversations Conversation[]
+  queries       Query[]
+
+  @@map("workers")
+}
+
+model WorkerAgencyLink {
+  id            String    @id
+  agencyId      String    @map("agency_id")
+  workerId      String    @map("worker_id")
+  displayName   String    @map("display_name")
+  lastInboundAt DateTime? @map("last_inbound_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  createdBy     String    @default("system") @map("created_by")
+
+  agency Agency @relation(fields: [agencyId], references: [id])
+  worker Worker @relation(fields: [workerId], references: [id])
+
+  @@unique([agencyId, workerId])
+  @@index([agencyId])
+  @@map("worker_agency_links")
+}
+
+model OnboardingRecord {
+  id                       String       @id
+  agencyId                 String       @map("agency_id")
+  workerId                 String       @map("worker_id")
+  clientId                 String       @map("client_id")
+  recruiterId              String?      @map("recruiter_id")
+  route                    Route
+  status                   RecordStatus @default(started)
+  currentStep              String       @map("current_step")
+  pendingSince             DateTime?    @map("pending_since")
+  employeeCode             String?      @unique @map("employee_code")
+  joiningDate              DateTime?    @map("joining_date")
+  position                 String?
+  monthlySalary            Int?         @map("monthly_salary")
+  version                  Int          @default(0)
+  confirmedAt              DateTime?    @map("confirmed_at")
+  closedReason             String?      @map("closed_reason")
+  lastWorkerReplyAt        DateTime?    @map("last_worker_reply_at")
+  notReplyingSince         DateTime?    @map("not_replying_since")
+  assistedViaRecruiterPhone Boolean     @default(false) @map("assisted_via_recruiter_phone")
+  createdAt                DateTime     @default(now()) @map("created_at")
+  updatedAt                DateTime     @updatedAt @map("updated_at")
+  createdBy                String       @default("system") @map("created_by")
+
+  agency          Agency            @relation(fields: [agencyId], references: [id])
+  worker          Worker            @relation(fields: [workerId], references: [id])
+  client          Client            @relation(fields: [clientId], references: [id])
+  personalDetails PersonalDetails[]
+  bankDetails     BankDetails[]
+  documentItems   DocumentItem[]
+  formAcceptances FormAcceptance[]
+  approvals       Approval[]
+  reviewCases     ReviewCase[]
+  consentRecords  ConsentRecord[]
+  changeRequests  ChangeRequest[]
+  payslips        Payslip[]
+  signingLinks    SigningLink[]
+
+  @@index([agencyId, status])
+  @@index([agencyId, workerId, clientId])
+  @@index([agencyId, clientId])
+  @@index([agencyId, recruiterId])
+  @@map("onboarding_records")
+}
+
+model PersonalDetails {
+  id                 String    @id
+  agencyId           String    @map("agency_id")
+  recordId           String    @map("record_id")
+  version            Int
+  name               String
+  fatherName         String?   @map("father_name") // encrypted
+  dob                String? // encrypted
+  gender             String?
+  address            String? // encrypted JSON string
+  aadhaarLast4       String?   @map("aadhaar_last4")
+  aadhaarVerifiedAt  DateTime? @map("aadhaar_verified_at")
+  aadhaarMethod      String?   @map("aadhaar_method") // qr | eaadhaar_pdf
+  panMasked          String?   @map("pan_masked")
+  panEnc             String?   @map("pan_enc") // encrypted
+  panName            String?   @map("pan_name")
+  marksheets         Json?
+  nominee            String? // encrypted JSON string
+  family             String? // encrypted JSON string
+  esicIpNumber       String?   @map("esic_ip_number")
+  uan                String?
+  esicNumber         String?   @map("esic_number")
+  workerStatedFields String[]  @map("worker_stated_fields")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+  createdBy          String    @default("system") @map("created_by")
+
+  record OnboardingRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+
+  @@unique([recordId, version])
+  @@index([agencyId, recordId])
+  @@map("personal_details")
+}
+
+model BankDetails {
+  id              String   @id
+  agencyId        String   @map("agency_id")
+  recordId        String   @map("record_id")
+  version         Int
+  accountNumber   String   @map("account_number") // encrypted
+  last4           String
+  ifsc            String
+  bankName        String   @map("bank_name")
+  branch          String
+  holderNameTyped String   @map("holder_name_typed")
+  holderNameBank  String?  @map("holder_name_bank")
+  pennydropStatus String   @map("pennydrop_status")
+  pennydropRef    String?  @map("pennydrop_ref")
+  matchScore      Int?     @map("match_score")
+  source          String   @default("own") // own | partner_bank
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  createdBy       String   @default("system") @map("created_by")
+
+  record OnboardingRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+
+  @@unique([recordId, version])
+  @@index([agencyId, recordId])
+  @@map("bank_details")
+}
+
+model DocumentItem {
+  id          String    @id
+  agencyId    String    @map("agency_id")
+  recordId    String    @map("record_id")
+  docType     DocType   @map("doc_type")
+  order       Int
+  status      DocStatus @default(asked)
+  attempts    Int       @default(0)
+  extracted   Json? // never Aadhaar raw
+  photoKey    String?   @map("photo_key") // deleted 24h after confirm; never Aadhaar
+  confirmedAt DateTime? @map("confirmed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  createdBy   String    @default("system") @map("created_by")
+
+  record OnboardingRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+
+  @@unique([recordId, docType])
+  @@index([agencyId, recordId])
+  @@map("document_items")
+}
+
+model FormAcceptance {
+  id             String        @id
+  agencyId       String        @map("agency_id")
+  recordId       String        @map("record_id")
+  formTemplateId String        @map("form_template_id")
+  formVersion    Int           @map("form_version")
+  method         ConsentMethod
+  otpHash        String?       @map("otp_hash")
+  signatureKey   String?       @map("signature_key")
+  esignTxnId     String?       @map("esign_txn_id")
+  acceptedAt     DateTime?     @map("accepted_at")
+  ip             String?
+  userAgent      String?       @map("user_agent")
+  signedPdfKey   String?       @map("signed_pdf_key")
+  status         String        @default("pending") // pending | accepted | failed
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+  createdBy      String        @default("system") @map("created_by")
+
+  record OnboardingRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+
+  @@index([agencyId, recordId])
+  @@map("form_acceptances")
+}
+
+model Approval {
+  id         String   @id
+  agencyId   String   @map("agency_id")
+  recordId   String   @map("record_id")
+  step       Int // 1 | 2
+  userId     String   @map("user_id")
+  decision   String // approved | sent_back
+  fieldToFix String?  @map("field_to_fix")
+  note       String?
+  decidedAt  DateTime @default(now()) @map("decided_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+  createdBy  String   @default("system") @map("created_by")
+
+  record OnboardingRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+
+  @@index([agencyId, recordId])
+  @@map("approvals")
+}
+
+model ReviewCase {
+  id          String     @id
+  agencyId    String     @map("agency_id")
+  recordId    String     @map("record_id")
+  type        ReviewType
+  openedAt    DateTime   @default(now()) @map("opened_at")
+  assigneeId  String?    @map("assignee_id")
+  decision    String?
+  note        String?
+  decidedById String?    @map("decided_by_id")
+  decidedAt   DateTime?  @map("decided_at")
+  payload     Json
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+  createdBy   String     @default("system") @map("created_by")
+
+  record OnboardingRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+
+  @@index([agencyId, decidedAt])
+  @@index([agencyId, recordId])
+  @@map("review_cases")
+}
+
+model ConsentRecord {
+  id          String   @id
+  agencyId    String   @map("agency_id")
+  recordId    String   @map("record_id")
+  type        String // data_use | recruiter_assist | voice | withdrawal
+  method      String
+  textVersion String   @map("text_version")
+  evidence    Json
+  at          DateTime @default(now())
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  createdBy   String   @default("system") @map("created_by")
+
+  record OnboardingRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+
+  @@index([agencyId, recordId])
+  @@map("consent_records")
+}
+
+model ChangeRequest {
+  id               String    @id
+  agencyId         String    @map("agency_id")
+  recordId         String    @map("record_id")
+  number           Int // CR-0031
+  fieldGroup       String    @map("field_group") // bank | mobile | address | nominee
+  oldValue         String    @map("old_value") // encrypted JSON
+  newValue         String    @map("new_value") // encrypted JSON
+  status           String    @default("pending_1") // pending_1 | pending_2 | approved | rejected
+  step1UserId      String?   @map("step1_user_id")
+  step1At          DateTime? @map("step1_at")
+  step2UserId      String?   @map("step2_user_id")
+  step2At          DateTime? @map("step2_at")
+  rejectReason     String?   @map("reject_reason")
+  resultingVersion Int?      @map("resulting_version")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  createdBy        String    @default("system") @map("created_by")
+
+  record OnboardingRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+
+  @@unique([agencyId, number])
+  @@index([agencyId, status])
+  @@map("change_requests")
+}
+
+model Payslip {
+  id             String    @id
+  agencyId       String    @map("agency_id")
+  clientId       String    @map("client_id")
+  month          String // YYYY-MM
+  fileKey        String    @map("file_key")
+  parsedCode     String?   @map("parsed_code")
+  recordId       String?   @map("record_id")
+  matchStatus    String    @default("unmatched") // matched | unmatched | removed
+  sendAt         DateTime? @map("send_at")
+  sentAt         DateTime? @map("sent_at")
+  deliveryStatus String?   @map("delivery_status")
+  netPayText     String?   @map("net_pay_text")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  createdBy      String    @default("system") @map("created_by")
+
+  client Client            @relation(fields: [clientId], references: [id])
+  record OnboardingRecord? @relation(fields: [recordId], references: [id])
+
+  @@index([agencyId, clientId, month])
+  @@map("payslips")
+}
+
+model Conversation {
+  id        String   @id
+  agencyId  String   @map("agency_id")
+  workerId  String   @map("worker_id")
+  recordId  String?  @map("record_id")
+  numberId  String   @map("number_id")
+  step      String
+  stepData  Json     @default("{}") @map("step_data")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  createdBy String   @default("system") @map("created_by")
+
+  agency Agency         @relation(fields: [agencyId], references: [id])
+  worker Worker         @relation(fields: [workerId], references: [id])
+  number WhatsAppNumber @relation(fields: [numberId], references: [id])
+
+  @@unique([agencyId, workerId, numberId])
+  @@index([agencyId])
+  @@map("conversations")
+}
+
+model MessageLog {
+  id           String   @id
+  agencyId     String?  @map("agency_id")
+  recordId     String?  @map("record_id")
+  direction    String // inbound | outbound
+  kind         String
+  templateName String?  @map("template_name")
+  waMessageId  String?  @map("wa_message_id")
+  status       String
+  error        String?
+  at           DateTime @default(now())
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  createdBy    String   @default("system") @map("created_by")
+
+  @@index([agencyId, recordId])
+  @@index([waMessageId])
+  @@map("message_logs")
+}
+
+model OtpChallenge {
+  id          String    @id
+  agencyId    String?   @map("agency_id") // nullable for platform_admin login
+  purpose     String // assist | form | staff_login | mobile_change
+  target      String
+  codeHash    String    @map("code_hash")
+  expiresAt   DateTime  @map("expires_at")
+  attempts    Int       @default(0)
+  resendCount Int       @default(0) @map("resend_count")
+  lastSentAt  DateTime  @default(now()) @map("last_sent_at")
+  lockedUntil DateTime? @map("locked_until")
+  consumedAt  DateTime? @map("consumed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  createdBy   String    @default("system") @map("created_by")
+
+  @@index([purpose, target])
+  @@index([agencyId])
+  @@map("otp_challenges")
+}
+
+model SigningLink {
+  id               String    @id
+  agencyId         String    @map("agency_id")
+  recordId         String    @map("record_id")
+  formAcceptanceId String    @map("form_acceptance_id")
+  tokenHash        String    @unique @map("token_hash")
+  expiresAt        DateTime  @map("expires_at")
+  usedAt           DateTime? @map("used_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  createdBy        String    @default("system") @map("created_by")
+
+  record OnboardingRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+
+  @@index([agencyId, recordId])
+  @@map("signing_links")
+}
+
+model AuditLog {
+  id        BigInt   @id @default(autoincrement())
+  agencyId  String?  @map("agency_id")
+  actorType String   @map("actor_type") // user | worker | system | platform_admin
+  actorId   String?  @map("actor_id")
+  action    String
+  entity    String
+  entityId  String?  @map("entity_id")
+  before    Json? // masked
+  after     Json? // masked
+  ip        String?
+  at        DateTime @default(now())
+
+  @@index([agencyId, at])
+  @@index([agencyId, entity, entityId])
+  @@map("audit_logs")
+}
+
+model IntegrationCall {
+  id        String   @id
+  adapter   String
+  operation String
+  ok        Boolean
+  latencyMs Int      @map("latency_ms")
+  errorCode String?  @map("error_code")
+  at        DateTime @default(now())
+
+  @@index([adapter, at])
+  @@map("integration_calls")
+}
+
+model Query {
+  id         String    @id
+  agencyId   String    @map("agency_id")
+  recordId   String?   @map("record_id")
+  workerId   String    @map("worker_id")
+  topic      String // joining | payslip | change | other
+  status     String    @default("open") // open | assigned | answered | closed
+  assigneeId String?   @map("assignee_id")
+  messages   Json // [{by, text, at}]
+  openedAt   DateTime  @default(now()) @map("opened_at")
+  closedAt   DateTime? @map("closed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  createdBy  String    @default("system") @map("created_by")
+
+  worker Worker @relation(fields: [workerId], references: [id])
+
+  @@index([agencyId, status])
+  @@map("queries")
+}
+
+model ClientNotificationEmail {
+  id        String   @id
+  agencyId  String   @map("agency_id")
+  clientId  String   @map("client_id")
+  email     String
+  events    String[] // confirmed | changed | monthly_export
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  createdBy String   @default("system") @map("created_by")
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, email])
+  @@index([agencyId, clientId])
+  @@map("client_notification_emails")
+}
+
+// ---------------------------------------------------------------------------
+// Outbox & Webhook Idempotency (SPEC Sections 7.1 & 10.1)
+// ---------------------------------------------------------------------------
+
+model OutboxEvent {
+  id             String    @id
+  agencyId       String?   @map("agency_id")
+  idempotencyKey String    @unique @map("idempotency_key")
+  kind           String // whatsapp | email | job | sheet_sync
+  payload        Json
+  status         String    @default("pending") // pending | dispatched | failed
+  attempts       Int       @default(0)
+  nextAttemptAt  DateTime  @default(now()) @map("next_attempt_at")
+  dispatchedAt   DateTime? @map("dispatched_at")
+  lastError      String?   @map("last_error")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@index([status, nextAttemptAt])
+  @@index([agencyId])
+  @@map("outbox_events")
+}
+
+model ProcessedWebhookMessage {
+  id          String   @id // WhatsApp message.id
+  agencyId    String?  @map("agency_id")
+  processedAt DateTime @default(now()) @map("processed_at")
+
+  @@index([processedAt])
+  @@map("processed_webhook_messages")
+}

@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: saathi
+          POSTGRES_PASSWORD: saathi_dev
+          POSTGRES_DB: saathi_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U saathi"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.21.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Setup non-superuser RLS role
+        run: |
+          PGPASSWORD=saathi_dev psql -h localhost -U saathi -d saathi_test -c "CREATE ROLE saathi_app LOGIN PASSWORD 'saathi_app_dev' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;"
+          PGPASSWORD=saathi_dev psql -h localhost -U saathi -d saathi_test -c "GRANT ALL PRIVILEGES ON DATABASE saathi_test TO saathi_app; GRANT ALL ON SCHEMA public TO saathi_app; ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO saathi_app; ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO saathi_app;"
+      - name: Generate Prisma client & migrate test DB
+        env:
+          DATABASE_URL: postgresql://saathi:saathi_dev@localhost:5432/saathi_test?schema=public
+        run: |
+          pnpm db:generate
+          pnpm db:deploy
+      - name: Aadhaar privacy check
+        run: pnpm check:privacy
+      - name: Lint
+        run: pnpm lint
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Test
+        env:
+          DATABASE_URL: postgresql://saathi:saathi_dev@localhost:5432/saathi_test?schema=public
+          DATABASE_APP_URL: postgresql://saathi_app:saathi_app_dev@localhost:5432/saathi_test?schema=public
+          DATABASE_TEST_URL: postgresql://saathi:saathi_dev@localhost:5432/saathi_test?schema=public
+          DATABASE_TEST_APP_URL: postgresql://saathi_app:saathi_app_dev@localhost:5432/saathi_test?schema=public
+          ENC_KEYS: '{"v1":"MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="}'
+          ENC_KEY_CURRENT: v1
+          SESSION_SECRET: ci-session-secret-0123456789abcdef
+        run: pnpm test
+      - name: Build
+        run: pnpm build

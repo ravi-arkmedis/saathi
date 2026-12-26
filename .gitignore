@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.turbo/
+coverage/
+tmp/
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+packages/db/prisma/generated/

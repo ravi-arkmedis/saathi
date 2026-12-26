@@ -1,0 +1,73 @@
+template_name,category,language,variables,body
+"assist_otp","AUTHENTICATION","hi","recruiter|client|location|code","नमस्ते! रिक्रूटर {{1}} ने {{2}}, {{3}} के लिए आपकी जॉइनिंग शुरू की है। आगे बढ़ने के लिए यह कोड यहाँ भेजें: {{4}} (किसी के साथ साझा न करें)"
+"assist_otp","AUTHENTICATION","or","recruiter|client|location|code","ନମସ୍କାର! ରିକ୍ରୁଟର {{1}} {{2}}, {{3}} ପାଇଁ ଆପଣଙ୍କ ଯୋଗଦାନ ଆରମ୍ଭ କରିଛନ୍ତି। ଆଗକୁ ବଢ଼ିବାକୁ ଏହି କୋଡ୍ ପଠାନ୍ତୁ: {{4}} (କାହାକୁ ଦିଅନ୍ତୁ ନାହିଁ)"
+"assist_otp","AUTHENTICATION","bn","recruiter|client|location|code","নমস্কার! রিক্রুটার {{1}} {{2}}, {{3}}-এর জন্য আপনার জয়েনিং শুরু করেছেন। এগিয়ে যেতে এই কোডটি পাঠান: {{4}} (কারও সাথে শেয়ার করবেন না)"
+"assist_otp","AUTHENTICATION","en","recruiter|client|location|code","Hello! Recruiter {{1}} started your joining for {{2}}, {{3}}. Reply with this code to continue: {{4}} (do not share this code)"
+"form_accept_otp","AUTHENTICATION","hi","code|form_name","{{2}} को स्वीकार करने के लिए यह कोड यहाँ भेजें: {{1}} (10 मिनट तक मान्य)"
+"form_accept_otp","AUTHENTICATION","or","code|form_name","{{2}} ଗ୍ରହଣ କରିବାକୁ ଏହି କୋଡ୍ ପଠାନ୍ତୁ: {{1}} (10 ମିନିଟ୍ ପାଇଁ ବୈଧ)"
+"form_accept_otp","AUTHENTICATION","bn","code|form_name","{{2}} গ্রহণ করতে এই কোডটি পাঠান: {{1}} (১০ মিনিটের জন্য বৈধ)"
+"form_accept_otp","AUTHENTICATION","en","code|form_name","Reply with code {{1}} to accept {{2}} (valid for 10 minutes)"
+"staff_signin_otp","AUTHENTICATION","hi","code","Saathi लॉगिन कोड: {{1}}। यह 5 मिनट तक मान्य है। इसे किसी को न बताएं।"
+"staff_signin_otp","AUTHENTICATION","or","code","Saathi ଲଗଇନ୍ କୋଡ୍: {{1}}। ଏହା 5 ମିନିଟ୍ ପାଇଁ ବୈଧ।"
+"staff_signin_otp","AUTHENTICATION","bn","code","Saathi লগইন কোড: {{1}}। এটি ৫ মিনিটের জন্য বৈধ।"
+"staff_signin_otp","AUTHENTICATION","en","code","Your Saathi sign-in code is {{1}}. Valid for 5 minutes. Do not share it."
+"resume_reminder","UTILITY","hi","name|pending_item","नमस्ते {{1}} जी, आपकी जॉइनिंग में {{2}} बाकी है। पूरा करने के लिए इसी चैट में जवाब दें।"
+"resume_reminder","UTILITY","or","name|pending_item","ନମସ୍କାର {{1}} ଜୀ, ଆପଣଙ୍କ ଯୋଗଦାନରେ {{2}} ବାକି ଅଛି। ସମ୍ପୂର୍ଣ୍ଣ କରିବାକୁ ଏଠାରେ ଉତ୍ତର ଦିଅନ୍ତୁ।"
+"resume_reminder","UTILITY","bn","name|pending_item","নমস্কার {{1}} জি, আপনার জয়েনিংয়ে {{2}} বাকি আছে। সম্পূর্ণ করতে এখানে উত্তর দিন।"
+"resume_reminder","UTILITY","en","name|pending_item","Hello {{1}}, {{2}} is still pending for your joining. Reply here to continue."
+"review_update","UTILITY","hi","name|outcome|next_step","नमस्ते {{1}} जी, हमारी टीम ने जांच पूरी कर ली है: {{2}}। अगला कदम: {{3}}।"
+"review_update","UTILITY","or","name|outcome|next_step","ନମସ୍କାର {{1}} ଜୀ, ଆମ ଟିମ୍ ଯାଞ୍ଚ ସମ୍ପୂର୍ଣ୍ଣ କରିଛି: {{2}}। ପରବର୍ତ୍ତୀ ପଦକ୍ଷେପ: {{3}}।"
+"review_update","UTILITY","bn","name|outcome|next_step","নমস্কার {{1}} জি, আমাদের টিম যাচাই সম্পন্ন করেছে: {{2}}। পরবর্তী ধাপ: {{3}}।"
+"review_update","UTILITY","en","name|outcome|next_step","Hello {{1}}, our team finished reviewing your case: {{2}}. Next step: {{3}}."
+"sent_back","UTILITY","hi","name|field|note","नमस्ते {{1}} जी, कृपया {{2}} ठीक करें। टीम का संदेश: {{3}}।"
+"sent_back","UTILITY","or","name|field|note","ନମସ୍କାର {{1}} ଜୀ, ଦୟାକରି {{2}} ଠିକ୍ କରନ୍ତୁ। ଟିମ୍ ବାର୍ତ୍ତା: {{3}}।"
+"sent_back","UTILITY","bn","name|field|note","নমস্কার {{1}} জি, অনুগ্রহ করে {{2}} ঠিক করুন। টিমের বার্তা: {{3}}।"
+"sent_back","UTILITY","en","name|field|note","Hello {{1}}, please update {{2}}. Reviewer note: {{3}}."
+"summary_ready","UTILITY","hi","name","नमस्ते {{1}} जी, दोनों स्वीकृतियाँ पूरी हो गई हैं। कृपया अपनी पूरी जानकारी जांचें और पुष्टि करें।"
+"summary_ready","UTILITY","or","name","ନମସ୍କାର {{1}} ଜୀ, ଦୁଇଟିଯାକ ଅନୁମୋଦନ ସରିଛି। ଦୟାକରି ଆପଣଙ୍କ ସମ୍ପୂର୍ଣ୍ଣ ତଥ୍ୟ ଯାଞ୍ଚ କରି ନିଶ୍ଚିତ କରନ୍ତୁ।"
+"summary_ready","UTILITY","bn","name","নমস্কার {{1}} জি, দুটি অনুমোদনই সম্পন্ন হয়েছে। অনুগ্রহ করে আপনার সম্পূর্ণ তথ্য যাচাই করে নিশ্চিত করুন।"
+"summary_ready","UTILITY","en","name","Hello {{1}}, both approvals are done. Please review and confirm your summary."
+"onboarded","UTILITY","hi","name|employee_code|report_info|supervisor","🎉 बधाई हो {{1}} जी! आप जुड़ गए हैं। कर्मचारी कोड: {{2}}। रिपोर्टिंग: {{3}}। सुपरवाइज़र: {{4}}।"
+"onboarded","UTILITY","or","name|employee_code|report_info|supervisor","🎉 ଅଭିନନ୍ଦନ {{1}} ଜୀ! ଆପଣ ଯୋଗ ଦେଇଛନ୍ତି। କର୍ମଚାରୀ କୋଡ୍: {{2}}। ରିପୋର୍ଟିଂ: {{3}}। ସୁପରଭାଇଜର୍: {{4}}।"
+"onboarded","UTILITY","bn","name|employee_code|report_info|supervisor","🎉 অভিনন্দন {{1}} জি! আপনার জয়েনিং সম্পন্ন। কর্মচারী কোড: {{2}}। রিপোর্টিং: {{3}}। সুপারভাইজার: {{4}}।"
+"onboarded","UTILITY","en","name|employee_code|report_info|supervisor","🎉 Congratulations {{1}}! You are onboarded. Employee code: {{2}}. Reporting: {{3}}. Supervisor: {{4}}."
+"month_end_closed","UTILITY","hi","name|client","नमस्ते {{1}} जी, जवाब न मिलने के कारण {{2}} के लिए आपकी अधूरी जॉइनिंग माह-अंत में बंद हो गई। आप कभी भी फिर से शुरू कर सकते हैं।"
+"month_end_closed","UTILITY","or","name|client","ନମସ୍କାର {{1}} ଜୀ, ଉତ୍ତର ନମିଳିବାରୁ {{2}} ପାଇଁ ଆପଣଙ୍କ ଅଧା ଯୋଗଦାନ ବନ୍ଦ ହୋଇଛି। ଆପଣ ପୁଣି ଆରମ୍ଭ କରିପାରିବେ।"
+"month_end_closed","UTILITY","bn","name|client","নমস্কার {{1}} জি, উত্তর না পাওয়ায় {{2}}-এর অসম্পূর্ণ জয়েনিং মাস শেষে বন্ধ হয়েছে। আপনি আবার শুরু করতে পারেন।"
+"month_end_closed","UTILITY","en","name|client","Hello {{1}}, your incomplete joining for {{2}} was closed at month-end due to no reply. You can start again anytime."
+"payslip","UTILITY","hi","month|employee_code|net_pay","{{1}} की सैलरी स्लिप तैयार है। कर्मचारी कोड: {{2}} · शुद्ध वेतन: {{3}}।"
+"payslip","UTILITY","or","month|employee_code|net_pay","{{1}} ର ଦରମା ସ୍ଲିପ୍ ପ୍ରସ୍ତୁତ। କର୍ମଚାରୀ କୋଡ୍: {{2}} · ନେଟ୍ ଦରମା: {{3}}।"
+"payslip","UTILITY","bn","month|employee_code|net_pay","{{1}}-এর স্যালারি স্লিপ প্রস্তুত। কর্মচারী কোড: {{2}} · নেট বেতন: {{3}}।"
+"payslip","UTILITY","en","month|employee_code|net_pay","Your salary slip for {{1}} is ready. Employee code: {{2}} · Net pay: {{3}}."
+"change_received","UTILITY","hi","cr_number|field","📨 अनुरोध दर्ज हुआ: {{1}} ({{2}} बदलाव)। स्वीकृति होने तक पुरानी जानकारी ही लागू रहेगी।"
+"change_received","UTILITY","or","cr_number|field","📨 ଅନୁରୋଧ ପଞ୍ଜୀକୃତ ହେଲା: {{1}} ({{2}} ପରିବର୍ତ୍ତନ)। ଅନୁମୋଦନ ପର୍ଯ୍ୟନ୍ତ ପୁରୁଣା ତଥ୍ୟ ଚାଲିବ।"
+"change_received","UTILITY","bn","cr_number|field","📨 অনুরোধ নথিভুক্ত হয়েছে: {{1}} ({{2}} পরিবর্তন)। অনুমোদন না হওয়া পর্যন্ত পুরনো তথ্য কার্যকর থাকবে।"
+"change_received","UTILITY","en","cr_number|field","📨 Request logged: {{1}} ({{2}} change). Previous details remain active until approved."
+"change_result","UTILITY","hi","cr_number|outcome|detail","बदलाव अनुरोध {{1}} का परिणाम: {{2}}। विवरण: {{3}}।"
+"change_result","UTILITY","or","cr_number|outcome|detail","ପରିବର୍ତ୍ତନ ଅନୁରୋଧ {{1}} ର ଫଳାଫଳ: {{2}}। ବିବରଣୀ: {{3}}।"
+"change_result","UTILITY","bn","cr_number|outcome|detail","পরিবর্তন অনুরোধ {{1}}-এর ফলাফল: {{2}}। বিবরণ: {{3}}।"
+"change_result","UTILITY","en","cr_number|outcome|detail","Update on change request {{1}}: {{2}}. Details: {{3}}."
+"recruiter_pending","UTILITY","hi","recruiter|count|list","नमस्ते {{1}}, आपके {{2}} वर्कर पेंडिंग हैं:
+{{3}}"
+"recruiter_pending","UTILITY","or","recruiter|count|list","ନମସ୍କାର {{1}}, ଆପଣଙ୍କର {{2}} ଜଣ କର୍ମୀ ବାକି ଅଛନ୍ତି:
+{{3}}"
+"recruiter_pending","UTILITY","bn","recruiter|count|list","নমস্কার {{1}}, আপনার {{2}} জন কর্মী পেন্ডিং আছেন:
+{{3}}"
+"recruiter_pending","UTILITY","en","recruiter|count|list","Hi {{1}}, you have {{2}} pending workers:
+{{3}}"
+"manager_rollup","UTILITY","hi","manager|lines|totals","टीम सारांश ({{1}}):
+{{2}}
+कुल: {{3}}"
+"manager_rollup","UTILITY","or","manager|lines|totals","ଟିମ୍ ସାରାଂଶ ({{1}}):
+{{2}}
+ମୋଟ: {{3}}"
+"manager_rollup","UTILITY","bn","manager|lines|totals","টিম সারাংশ ({{1}}):
+{{2}}
+মোট: {{3}}"
+"manager_rollup","UTILITY","en","manager|lines|totals","Team roll-up ({{1}}):
+{{2}}
+Totals: {{3}}"
+"approver_digest","UTILITY","hi","approver|count","नमस्ते {{1}}, {{2}} जॉइनिंग रिकॉर्ड आपकी स्वीकृति के लिए प्रतीक्षा में हैं। कृपया Saathi पोर्टल खोलें।"
+"approver_digest","UTILITY","or","approver|count","ନମସ୍କାର {{1}}, {{2}} ଟି ରେକର୍ଡ ଆପଣଙ୍କ ଅନୁମୋଦନ ପାଇଁ ଅପେକ୍ଷାରେ ଅଛି।"
+"approver_digest","UTILITY","bn","approver|count","নমস্কার {{1}}, {{2}} টি রেকর্ড আপনার অনুমোদনের অপেক্ষায় আছে।"
+"approver_digest","UTILITY","en","approver|count","Hi {{1}}, {{2}} onboarding records are waiting for your approval on Saathi."

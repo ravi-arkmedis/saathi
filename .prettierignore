@@ -1,0 +1,6 @@
+dist
+node_modules
+screens
+tmp
+pnpm-lock.yaml
+SPEC.md

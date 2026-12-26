@@ -1,0 +1,20 @@
+// Design System Tokens (SPEC Section 13.1)
+export const SAATHI_TOKENS = {
+  brand: '#075e54',
+  brandDark: '#04403a',
+  ink: '#11201a',
+  ink2: '#3d5560',
+  muted: '#5a6a63',
+  line: '#dde4df',
+  line2: '#eef1ef',
+  bg: '#f3f5f2',
+  card: '#ffffff',
+  okBg: '#e3f5ec',
+  ok: '#0e7a4f',
+  warnBg: '#fdf3dc',
+  warn: '#835400',
+  badBg: '#fdebe3',
+  bad: '#a8360a',
+  waBg: '#efeae2',
+  waOut: '#d9fdd3',
+} as const;
