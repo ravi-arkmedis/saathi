@@ -5,6 +5,7 @@ interface SigningMetadata {
   clientName: string;
   workerName: string;
   formName: string;
+  method?: 'otp' | 'drawn_signature' | 'aadhaar_esign';
   stepNumber: number;
   totalForms: number;
   declarationText: string;
@@ -39,8 +40,46 @@ async function boot() {
 
   const meta = (await res.json()) as SigningMetadata;
   orgEl.textContent = `🔒 sign.saathi · ${meta.agencyName}`;
-  titleEl.textContent = `${meta.formName} · हस्ताक्षर`;
+  titleEl.textContent = `${meta.formName} · ${meta.method === 'aadhaar_esign' ? 'आधार eSign' : 'हस्ताक्षर'}`;
   stepEl.textContent = `${meta.stepNumber} / ${meta.totalForms}`;
+
+  if (meta.method === 'aadhaar_esign') {
+    mainEl.innerHTML = `
+      <div class="decl">
+        <b style="color:#11201a">आधार eSign घोषणा</b><br />
+        ${meta.declarationText}
+      </div>
+      <label class="consent-label">
+        <input type="checkbox" id="esignAgree" />
+        <span>मैं आधार OTP के ज़रिए इस फ़ॉर्म पर डिजिटल हस्ताक्षर (eSign) करने के लिए सहमत हूँ।</span>
+      </label>
+      <div class="footer" style="padding:12px 0 0">
+        <button type="button" id="esignBtn" class="submit-btn" disabled>🔐 आधार eSign के साथ साइन करें</button>
+        <div id="esignErr" style="text-align:center;font-size:13px;color:#a8360a"></div>
+      </div>
+    `;
+    const agree = document.getElementById('esignAgree') as HTMLInputElement;
+    const btn = document.getElementById('esignBtn') as HTMLButtonElement;
+    const errEl = document.getElementById('esignErr')!;
+    agree.addEventListener('change', () => {
+      btn.disabled = !agree.checked;
+    });
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      btn.textContent = 'आधार eSign पोर्टल खुल रहा है…';
+      errEl.textContent = '';
+      const r = await fetch(`/api/v1/sign/${encodeURIComponent(token)}/esign`, { method: 'POST' });
+      if (r.ok) {
+        const j = (await r.json()) as { redirectUrl: string };
+        window.location.href = j.redirectUrl;
+      } else {
+        errEl.textContent = 'eSign शुरू नहीं हो पाया। कृपया दोबारा कोशिश करें।';
+        btn.disabled = false;
+        btn.textContent = '🔐 आधार eSign के साथ साइन करें';
+      }
+    });
+    return;
+  }
 
   const nowLabel = new Date().toLocaleString('hi-IN', {
     day: '2-digit',

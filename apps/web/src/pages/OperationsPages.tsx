@@ -26,6 +26,7 @@ export function ReviewPage() {
           codePrefix: string;
           waitingMinutes: number;
           slaBreached: boolean;
+          payload?: Record<string, unknown>;
           bankSummary: {
             bankName: string;
             ifsc: string;
@@ -40,7 +41,7 @@ export function ReviewPage() {
 
   const active = cases.data?.items.find((c) => c.id === selectedId) ?? cases.data?.items[0];
 
-  const decide = async (decision: 'accept' | 'ask_another' | 'call') => {
+  const decide = async (decision: 'accept' | 'ask_another' | 'call' | 'reject') => {
     if (!active || !note.trim()) return;
     await apiFetch(`/api/v1/review-cases/${active.id}/decide`, {
       method: 'POST',
@@ -103,6 +104,17 @@ export function ReviewPage() {
           {active ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <h2>{active.workerName} · {active.type.replace(/_/g, ' ')}</h2>
+              {active.type === 'voice_consent' && (
+                <div style={{ background: '#f6f8f7', borderRadius: 12, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div><b>Voice consent recording (US-206):</b></div>
+                  <audio controls src={`/api/v1/review-cases/${active.id}/media/0`} style={{ width: '100%' }} />
+                  {typeof active.payload?.scriptText === 'string' && (
+                    <div style={{ fontSize: 13.5, color: 'var(--ink)' }}>
+                      <b>Script:</b> “{active.payload.scriptText}”
+                    </div>
+                  )}
+                </div>
+              )}
               {active.bankSummary && (
                 <div style={{ background: '#f6f8f7', borderRadius: 12, padding: 14, display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <div><b>Bank:</b> {active.bankSummary.bankName} ({active.bankSummary.ifsc}) ••••{active.bankSummary.last4}</div>
@@ -116,21 +128,29 @@ export function ReviewPage() {
                 <textarea
                   className="textarea"
                   rows={3}
-                  placeholder="Verified same person via surname spelling / asked for clear photo…"
+                  placeholder="Verified same person via surname spelling / verified voice consent…"
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                 />
               </label>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 <button type="button" className="btn primary" disabled={note.trim().length < 2} onClick={() => decide('accept')}>
-                  ✓ Accept: same person
+                  {active.type === 'voice_consent' ? '✓ Accept voice consent' : '✓ Accept: same person'}
                 </button>
-                <button type="button" className="btn" disabled={note.trim().length < 2} onClick={() => decide('ask_another')}>
-                  Ask for another account
-                </button>
-                <button type="button" className="btn" disabled={note.trim().length < 2} onClick={() => decide('call')}>
-                  Call worker
-                </button>
+                {active.type === 'voice_consent' ? (
+                  <button type="button" className="btn" disabled={note.trim().length < 2} onClick={() => decide('reject')}>
+                    ✕ Reject recording
+                  </button>
+                ) : (
+                  <>
+                    <button type="button" className="btn" disabled={note.trim().length < 2} onClick={() => decide('ask_another')}>
+                      Ask for another account
+                    </button>
+                    <button type="button" className="btn" disabled={note.trim().length < 2} onClick={() => decide('call')}>
+                      Call worker
+                    </button>
+                  </>
+                )}
               </div>
               <div style={{ fontSize: 13, color: 'var(--muted)' }}>Every decision is logged in the audit trail.</div>
             </div>

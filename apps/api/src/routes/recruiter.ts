@@ -485,4 +485,125 @@ export function registerRecruiterRoutes(
       return { id: updated.id, position: updated.position, monthlySalary: updated.monthlySalary };
     },
   );
+
+  // POST /api/v1/recruiter/records/:id/voice-consent — Record 5-60s voice consent for no-phone worker (US-206, S08, Rule 10.2.21)
+  typed.post(
+    '/api/v1/recruiter/records/:id/voice-consent',
+    {
+      preHandler: [requirePermission('recruiter:add_worker')],
+      schema: {
+        params: z.object({ id: z.string() }),
+        body: z.object({
+          audioBase64: z.string().min(16),
+          mimeType: z.string().default('audio/ogg'),
+          durationSec: z.number().int().min(5, 'Recording must be at least 5 seconds.').max(60, 'Recording must be at most 60 seconds.'),
+          scriptLang: z.enum(['hi', 'or', 'bn', 'en']).default('hi'),
+        }),
+      },
+    },
+    async (req, reply) => {
+      const actor = req.auth!.actor;
+      const agencyId = actor.agencyId!;
+      const now = new Date();
+
+      const record = await withAgencyTx(prisma, agencyId, (tx) =>
+        tx.onboardingRecord.findUnique({
+          where: { id: req.params.id },
+          include: {
+            client: true,
+            agency: true,
+            personalDetails: { orderBy: { version: 'desc' }, take: 1 },
+          },
+        }),
+      );
+      if (!record) {
+        return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Record not found.' } });
+      }
+      if (!['started', 'consent_pending_review'].includes(record.status)) {
+        return reply.status(400).send({
+          error: { code: 'INVALID_STATUS', message: `Voice consent cannot be recorded in status ${record.status}.` },
+        });
+      }
+
+      const audioBuf = Buffer.from(req.body.audioBase64.replace(/^data:audio\/[a-z0-9.+-]+;base64,/i, ''), 'base64');
+      if (audioBuf.length > 5 * 1024 * 1024) {
+        return reply.status(400).send({ error: { code: 'FILE_TOO_LARGE', message: 'Voice consent audio must be <= 5 MB.' } });
+      }
+
+      const voiceFileKey = `voice-consent/${agencyId}/${record.id}/${uuidv7()}.ogg`;
+      await adapters.storage.put(voiceFileKey, audioBuf, req.body.mimeType);
+
+      const workerName = record.personalDetails[0]?.name ?? 'Worker';
+      const scriptText =
+        req.body.scriptLang === 'en'
+          ? `I, ${workerName}, consent to ${record.agency.consentEntityName} collecting and sharing my onboarding details with ${record.client.name} for employment.`
+          : `मैं ${workerName}, ${record.agency.consentEntityName} को ${record.client.name} में नौकरी की जॉइनिंग के लिए मेरी जानकारी लेने और साझा करने की सहमति देता/देती हूँ।`;
+
+      const { reviewCaseId } = await withAgencyTx(prisma, agencyId, async (tx) => {
+        await tx.onboardingRecord.update({
+          where: { id: record.id },
+          data: {
+            route: 'voice_consent',
+            assistedViaRecruiterPhone: true,
+            status: 'consent_pending_review',
+            currentStep: 'consent_pending_review',
+          },
+        });
+        await tx.consentRecord.create({
+          data: {
+            id: uuidv7(),
+            agencyId,
+            recordId: record.id,
+            type: 'voice',
+            method: 'voice_recording',
+            textVersion: 'v1.0',
+            evidence: {
+              voiceFileKey,
+              durationSec: req.body.durationSec,
+              scriptLang: req.body.scriptLang,
+              recruiterId: actor.id,
+            },
+            createdBy: actor.id,
+          },
+        });
+        const rc = await tx.reviewCase.create({
+          data: {
+            id: uuidv7(),
+            agencyId,
+            recordId: record.id,
+            type: 'voice_consent',
+            payload: {
+              voiceFileKey,
+              durationSec: req.body.durationSec,
+              scriptLang: req.body.scriptLang,
+              scriptText,
+              recruiterName: req.auth!.userName,
+            },
+            createdBy: actor.id,
+          },
+        });
+        return { reviewCaseId: rc.id };
+      });
+
+      await writeAuditLog(prisma, {
+        agencyId,
+        actorType: 'user',
+        actorId: actor.id,
+        action: 'record.voice_consent_uploaded',
+        entity: 'OnboardingRecord',
+        entityId: record.id,
+        after: { reviewCaseId, durationSec: req.body.durationSec, assistedViaRecruiterPhone: true },
+        ip: getClientIp(req),
+      });
+
+      return reply.status(201).send({
+        ok: true,
+        recordId: record.id,
+        status: 'consent_pending_review',
+        reviewCaseId,
+        scriptText,
+        uploadedAt: now.toISOString(),
+      });
+    },
+  );
 }

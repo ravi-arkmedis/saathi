@@ -1,4 +1,5 @@
 import type { AdapterRegistry } from '@saathi/adapters';
+import type { WhatsAppChannelAdapter } from '@saathi/channels';
 import { decryptColumn, isValidEsicNumber, isValidUan, uuidv7 } from '@saathi/core';
 import type { PrismaClient } from '@saathi/db';
 import { withAgencyTx } from '@saathi/db';
@@ -54,6 +55,7 @@ export function registerClientPortalRoutes(
   app: FastifyInstance,
   prisma: PrismaClient,
   adapters: AdapterRegistry,
+  channel?: WhatsAppChannelAdapter,
 ) {
   const typed = app.withTypeProvider<ZodTypeProvider>();
 
@@ -279,6 +281,7 @@ export function registerClientPortalRoutes(
           },
           include: {
             client: true,
+            worker: { select: { phone: true } },
             personalDetails: { orderBy: { version: 'desc' }, take: 1 },
           },
         });
@@ -312,6 +315,24 @@ export function registerClientPortalRoutes(
             'ESIC no.': result.updatedPd.esicNumber ?? '',
           },
         );
+      }
+
+      // Phase 2 PF/ESIC status notification on WhatsApp
+      if (channel && (result.updatedPd.uan || result.updatedPd.esicNumber)) {
+        const waNum = await prisma.whatsAppNumber.findFirst({ where: { agencyId, status: 'active' } });
+        if (waNum) {
+          const lines = [
+            `📋 PF / ESIC अपडेट · ${result.record.client.name}`,
+            ...(result.updatedPd.uan ? [`• PF UAN: ${result.updatedPd.uan}`] : []),
+            ...(result.updatedPd.esicNumber ? [`• ESIC नंबर: ${result.updatedPd.esicNumber}`] : []),
+            `यह जानकारी आपके रिकॉर्ड (${result.record.employeeCode ?? ''}) में सेव हो गई है।`,
+          ];
+          await channel.send(
+            result.record.worker.phone,
+            { kind: 'text', body: lines.join('\n') },
+            { phoneNumberId: waNum.phoneNumberId, agencyId },
+          );
+        }
       }
 
       await writeAuditLog(prisma, {

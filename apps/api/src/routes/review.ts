@@ -1,3 +1,4 @@
+import type { AdapterRegistry } from '@saathi/adapters';
 import { renderTemplateBody } from '@saathi/bot';
 import type { Lang, WhatsAppChannelAdapter } from '@saathi/channels';
 import { maskMobile } from '@saathi/core';
@@ -13,6 +14,7 @@ export function registerReviewRoutes(
   app: FastifyInstance,
   prisma: PrismaClient,
   channel: WhatsAppChannelAdapter,
+  adapters?: AdapterRegistry,
 ) {
   const typed = app.withTypeProvider<ZodTypeProvider>();
 
@@ -194,20 +196,30 @@ export function registerReviewRoutes(
         });
 
         let nextRecordStatus = rc.record.status;
+        let closedReason: string | undefined;
+        let nextStep: string | undefined;
         if (remainingOpen === 0) {
-          if (req.body.decision === 'accept') {
+          if (rc.type === 'voice_consent') {
+            if (req.body.decision === 'accept') {
+              nextRecordStatus = 'collecting_documents';
+              nextStep = 'doc:aadhaar_photo';
+            } else if (req.body.decision === 'reject') {
+              nextRecordStatus = 'closed';
+              closedReason = 'voice_consent_rejected';
+            }
+          } else if (req.body.decision === 'accept') {
             nextRecordStatus = 'forms_pending';
+            nextStep = 'forms:send';
           } else if (req.body.decision === 'ask_another') {
             nextRecordStatus = 'collecting_documents';
-          } else if (req.body.decision === 'reject' && rc.type === 'voice_consent') {
-            nextRecordStatus = 'closed';
+            nextStep = 'bank:details';
           }
           await tx.onboardingRecord.update({
             where: { id: rc.recordId },
             data: {
               status: nextRecordStatus,
-              ...(nextRecordStatus === 'forms_pending' ? { currentStep: 'forms:send' } : {}),
-              ...(nextRecordStatus === 'collecting_documents' ? { currentStep: 'bank:details' } : {}),
+              ...(nextStep ? { currentStep: nextStep } : {}),
+              ...(closedReason ? { closedReason } : {}),
             },
           });
         }
@@ -265,6 +277,62 @@ export function registerReviewRoutes(
         remainingOpenCases: result.remainingOpen,
         recordStatus: result.nextRecordStatus,
       };
+    },
+  );
+
+  // GET /api/v1/review-cases/:id/media/:n — Short-lived media download for voice consent or non-Aadhaar docs (SPEC 11)
+  typed.get(
+    '/api/v1/review-cases/:id/media/:n',
+    {
+      preHandler: [requirePermission('review:view_photos')],
+      schema: {
+        params: z.object({ id: z.string(), n: z.coerce.number().int().min(0).max(5) }),
+      },
+    },
+    async (req, reply) => {
+      const agencyId = req.auth!.actor.agencyId!;
+      const rc = await withAgencyTx(prisma, agencyId, (tx) =>
+        tx.reviewCase.findUnique({
+          where: { id: req.params.id },
+          include: { record: { include: { documentItems: true } } },
+        }),
+      );
+      if (!rc) {
+        return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Review case not found.' } });
+      }
+      if (rc.type === 'aadhaar_unverified') {
+        return reply.status(403).send({
+          error: { code: 'AADHAAR_MEDIA_FORBIDDEN', message: 'Aadhaar images are never stored or served.' },
+        });
+      }
+
+      const payload = (rc.payload ?? {}) as Record<string, unknown>;
+      let key: string | null = null;
+      let contentType = 'application/octet-stream';
+
+      if (rc.type === 'voice_consent' && typeof payload.voiceFileKey === 'string') {
+        key = payload.voiceFileKey;
+        contentType = 'audio/ogg';
+      } else {
+        const photos = rc.record.documentItems
+          .filter((d) => d.docType !== 'aadhaar' && d.photoKey)
+          .map((d) => d.photoKey!);
+        key = photos[req.params.n] ?? null;
+        contentType = 'image/jpeg';
+      }
+
+      if (!key || !adapters) {
+        return reply.status(404).send({ error: { code: 'NO_MEDIA', message: 'No media stored for this review case.' } });
+      }
+
+      const buf = await adapters.storage.get(key);
+      if (!buf) {
+        return reply.status(404).send({ error: { code: 'MEDIA_EXPIRED', message: 'Media file was already purged.' } });
+      }
+      return reply
+        .header('Content-Type', contentType)
+        .header('Cache-Control', 'private, max-age=60')
+        .send(buf);
     },
   );
 }

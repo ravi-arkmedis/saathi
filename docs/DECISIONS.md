@@ -42,3 +42,16 @@ This document records implementation choices made where `SPEC.md` is intentional
 ## M8-01 · Production Packaging for Utho Cloud (India)
 - **Context**: `SPEC.md` D11/D17/Section 18 target Utho Cloud VM + Utho Managed PostgreSQL + Utho S3-compatible Object Storage with Caddy automatic TLS and GitHub Actions deployment.
 - **Decision**: Added multi-stage `docker/backend.Dockerfile` (`runtime-api` + `runtime-worker`, excluding `apps/simulator`), `docker/frontend.Dockerfile` + `deploy/Caddyfile` (serving `apps/web` + `apps/sign` with HSTS/CSP/security headers and reverse-proxying `/api` and `/webhooks`), `docker-compose.prod.yml`, `.github/workflows/deploy.yml` (privacy gate + `prisma migrate deploy` + SSH deploy), and `docs/RUNBOOK.md`.
+
+## P2-01 · Production Vendor Adapters + Gupshup Fallback Behind Env Switches
+- **Context**: Real vendor keys (Utho S3, SES/SendGrid, Google Sheets, Cashfree/Setu, Google Vision/STT/Bhashini, MSG91 DLT SMS, Leegality eSign, Gupshup fallback) are pending procurement.
+- **Decision**: Implemented all 9 real adapters in `packages/adapters/src/real.ts` (plus `GupshupWhatsAppAdapter` in `packages/channels`) wired into `createAdaptersFromEnv()` and verified via mocked-HTTP unit tests. Switching from fakes to live requires `.env` changes only.
+
+## P2-02 · Post-Pilot Voice Consent (US-206) & Aadhaar eSign (US-404)
+- **Context**: `SPEC.md` D22, US-206, US-404, and Rule 10.2.21 define Voice Consent (no-phone workers) and Aadhaar eSign.
+- **Decision**: Implemented `POST /api/v1/recruiter/records/:id/voice-consent`, `GET /api/v1/review-cases/:id/media/:n` (strictly rejecting `aadhaar_unverified`), Rule 10.2.21 approval guard (`409 VOICE_CONSENT_UNACCEPTED`), `POST /api/v1/sign/:token/esign`, and `POST /api/v1/webhooks/esign/:provider` backed by a narrow RLS SELECT policy (`app.esign_txn_id`) on `form_acceptances`.
+
+## P2-03 · Phase 2 Workforce Operations with Multi-Agency Forced RLS
+- **Context**: Post-onboarding workforce modules (Attendance & Shifts, Leave Requests, Confidential Grievances & POSH, PF/ESIC WhatsApp status alerts, Day 1/7/30 Check-ins & Safety Quiz) must preserve Phase 1's strict tenancy and privacy guarantees.
+- **Decision**: Added `attendance_logs`, `leave_requests`, `grievance_cases`, and `check_in_surveys` in migration `20261226090000_phase2_workforce_ops` with `FORCE ROW LEVEL SECURITY` (no `platform_bypass`), Prisma `AGENCY_SCOPED_MODELS` guards, anonymous POSH identity masking, Client HR single-client enforcement, WhatsApp menu flows (9 rows ≤ Meta's 10-row limit), and Playwright browser E2E tests.
+

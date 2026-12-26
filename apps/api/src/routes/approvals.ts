@@ -150,9 +150,24 @@ export function registerApprovalAndRecordRoutes(
             personalDetails: { orderBy: { version: 'desc' }, take: 1 },
             bankDetails: { orderBy: { version: 'desc' }, take: 1 },
             approvals: { orderBy: { decidedAt: 'desc' } },
+            reviewCases: { where: { type: 'voice_consent' } },
           },
         });
         if (!record) return { error: { status: 404, code: 'NOT_FOUND', message: 'Record not found.' } };
+
+        // Rule 10.2.21: Voice consent records cannot reach approval until HR accepts the recording
+        if (record.route === 'voice_consent') {
+          const acceptedVoice = record.reviewCases.some((c) => c.decision === 'accept' && c.decidedAt !== null);
+          if (!acceptedVoice) {
+            return {
+              error: {
+                status: 409,
+                code: 'VOICE_CONSENT_UNACCEPTED',
+                message: 'Voice consent recording must be accepted by HR before approval (Rule 10.2.21).',
+              },
+            };
+          }
+        }
 
         if (step === 1) {
           if (record.status !== 'awaiting_approval_1') {

@@ -269,7 +269,7 @@ export async function processInboundWhatsAppMessage(
             recordId: activeRecordId,
             formTemplateId: form.formTemplateId,
             formVersion: form.formVersion,
-            method: 'drawn_signature',
+            method: form.method === 'aadhaar_esign' ? 'aadhaar_esign' : 'drawn_signature',
             status: 'pending',
           },
         });
@@ -651,6 +651,112 @@ export async function processInboundWhatsAppMessage(
               newValue: encryptColumn(JSON.stringify(p.newValue ?? {})),
               status: 'pending_1',
               createdBy: worker.id,
+            },
+          });
+        }
+      } else if (ev.type === 'ATTENDANCE_LOGGED') {
+        const confirmedRec = await tx.onboardingRecord.findFirst({
+          where: { workerId: worker.id, status: 'confirmed' },
+          orderBy: { confirmedAt: 'desc' },
+        });
+        if (confirmedRec) {
+          const istDate = new Date(msg.timestamp.getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+          const action = String(p.action ?? 'checkin');
+          const shift = String(p.shift ?? 'general');
+          await tx.attendanceLog.upsert({
+            where: { recordId_workDate: { recordId: confirmedRec.id, workDate: istDate } },
+            update: action === 'checkout' ? { checkOutAt: msg.timestamp } : { shift, checkInAt: msg.timestamp, status: 'present' },
+            create: {
+              id: uuidv7(),
+              agencyId,
+              recordId: confirmedRec.id,
+              clientId: confirmedRec.clientId,
+              workerId: worker.id,
+              workDate: istDate,
+              shift,
+              checkInAt: action === 'checkout' ? null : msg.timestamp,
+              checkOutAt: action === 'checkout' ? msg.timestamp : null,
+              status: 'present',
+              source: 'whatsapp',
+              createdBy: worker.id,
+            },
+          });
+        }
+      } else if (ev.type === 'LEAVE_REQUESTED') {
+        const confirmedRec = await tx.onboardingRecord.findFirst({
+          where: { workerId: worker.id, status: 'confirmed' },
+          orderBy: { confirmedAt: 'desc' },
+        });
+        if (confirmedRec) {
+          await tx.leaveRequest.create({
+            data: {
+              id: uuidv7(),
+              agencyId,
+              recordId: confirmedRec.id,
+              clientId: confirmedRec.clientId,
+              workerId: worker.id,
+              fromDate: String(p.fromDate ?? msg.timestamp.toISOString().slice(0, 10)),
+              toDate: String(p.toDate ?? p.fromDate ?? msg.timestamp.toISOString().slice(0, 10)),
+              leaveType: String(p.leaveType ?? 'casual'),
+              reason: String(p.reason ?? 'Personal leave'),
+              status: 'pending',
+              createdBy: worker.id,
+            },
+          });
+        }
+      } else if (ev.type === 'GRIEVANCE_OPENED') {
+        const rec = await tx.onboardingRecord.findFirst({
+          where: { workerId: worker.id },
+          orderBy: { createdAt: 'desc' },
+        });
+        if (rec) {
+          const count = await tx.grievanceCase.count();
+          const isPosh = Boolean(p.isPosh);
+          const slaHours = isPosh ? 24 : 48;
+          await tx.grievanceCase.create({
+            data: {
+              id: uuidv7(),
+              agencyId,
+              recordId: rec.id,
+              clientId: rec.clientId,
+              workerId: worker.id,
+              ticketNumber: `GRV-${String(count + 1).padStart(4, '0')}`,
+              category: String(p.category ?? 'other'),
+              isPosh,
+              anonymous: Boolean(p.anonymous),
+              description: String(p.description ?? ''),
+              status: 'open',
+              slaDueAt: new Date(msg.timestamp.getTime() + slaHours * 3600 * 1000),
+              createdBy: worker.id,
+            },
+          });
+        }
+      } else if (ev.type === 'PF_ESIC_STATUS_REQUESTED') {
+        const confirmedRec = await tx.onboardingRecord.findFirst({
+          where: { workerId: worker.id, status: 'confirmed' },
+          include: {
+            client: { select: { name: true } },
+            personalDetails: { orderBy: { version: 'desc' }, take: 1 },
+          },
+          orderBy: { confirmedAt: 'desc' },
+        });
+        const pd = confirmedRec?.personalDetails[0];
+        turn.outbound.push({
+          kind: 'text',
+          body: confirmedRec
+            ? `📋 PF / ESIC स्थिति (${confirmedRec.client.name})\n• कर्मचारी कोड: ${confirmedRec.employeeCode ?? '—'}\n• PF UAN: ${pd?.uan ?? 'अभी पंजीकरण प्रक्रिया में'}\n• ESIC नंबर: ${pd?.esicNumber ?? pd?.esicIpNumber ?? 'अभी पंजीकरण प्रक्रिया में'}`
+            : 'आपकी जॉइनिंग कन्फ़र्म होने के बाद यहाँ PF/ESIC स्थिति दिखेगी।',
+        });
+      } else if (ev.type === 'CHECKIN_COMPLETED') {
+        const surveyId = p.surveyId ? String(p.surveyId) : null;
+        if (surveyId) {
+          await tx.checkInSurvey.updateMany({
+            where: { id: surveyId, workerId: worker.id },
+            data: {
+              status: 'completed',
+              completedAt: msg.timestamp,
+              ...(typeof p.rating === 'number' ? { rating: p.rating } : {}),
+              ...(typeof p.safetyScore === 'number' ? { safetyScore: p.safetyScore } : {}),
             },
           });
         }

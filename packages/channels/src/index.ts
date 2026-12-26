@@ -60,7 +60,7 @@ export interface SendResult {
 }
 
 export interface WhatsAppChannelAdapter {
-  readonly providerName: 'simulator' | 'cloud_api';
+  readonly providerName: 'simulator' | 'cloud_api' | 'gupshup';
   send(toPhone: string, message: OutboundMessage, opts: SendMessageOptions): Promise<SendResult>;
   downloadMedia(mediaId: string, opts: SendMessageOptions): Promise<{ buffer: Buffer; mimeType: string }>;
   verifyWebhookSignature?(rawBody: Buffer, signatureHeader: string | undefined, appSecret: string): boolean;
@@ -392,3 +392,119 @@ export class SimulatorChannelAdapter implements WhatsAppChannelAdapter {
     return [...phones];
   }
 }
+
+// ---------------------------------------------------------------------------
+// Gupshup WhatsApp BSP Fallback Adapter (Decision D12)
+// ---------------------------------------------------------------------------
+export class GupshupWhatsAppAdapter implements WhatsAppChannelAdapter {
+  readonly providerName = 'gupshup' as const;
+  private readonly appName: string;
+  private readonly sourceNumber: string;
+  private readonly fetchFn: typeof fetch;
+
+  constructor(cfg: { appName: string; sourceNumber: string; fetchFn?: typeof fetch }) {
+    this.appName = cfg.appName;
+    this.sourceNumber = cfg.sourceNumber.replace(/^\+/, '');
+    this.fetchFn = cfg.fetchFn ?? fetch;
+  }
+
+  async send(toPhone: string, message: OutboundMessage, opts: SendMessageOptions): Promise<SendResult> {
+    if (!opts.accessToken) throw new Error('Gupshup API key (accessToken) is required.');
+    const destination = toPhone.replace(/^\+/, '');
+    let gsMessage: Record<string, unknown>;
+    if (message.kind === 'text') {
+      gsMessage = { type: 'text', text: message.body };
+    } else if (message.kind === 'buttons') {
+      gsMessage = {
+        type: 'quick_reply',
+        content: { type: 'text', text: message.body },
+        options: message.buttons.slice(0, 3).map((b) => ({ type: 'text', title: b.title.slice(0, 20), postbackText: b.id })),
+      };
+    } else if (message.kind === 'list') {
+      gsMessage = {
+        type: 'list',
+        title: message.button.slice(0, 20),
+        body: message.body,
+        globalButtons: [{ type: 'text', title: message.button.slice(0, 20) }],
+        items: message.sections.map((s) => ({
+          title: s.title ?? 'Options',
+          options: s.rows.map((r) => ({ type: 'text', title: r.title.slice(0, 24), postbackText: r.id, description: r.description })),
+        })),
+      };
+    } else if (message.kind === 'document') {
+      gsMessage = { type: 'file', url: message.fileKey, filename: message.filename, caption: message.caption };
+    } else if (message.kind === 'audio') {
+      gsMessage = { type: 'audio', url: message.fileKey };
+    } else if (message.kind === 'image') {
+      gsMessage = { type: 'image', originalUrl: message.fileKey, caption: message.caption };
+    } else {
+      gsMessage = { type: 'text', text: message.renderedText ?? `${message.name}: ${Object.values(message.params).join(' · ')}` };
+    }
+
+    const body = new URLSearchParams({
+      channel: 'whatsapp',
+      source: this.sourceNumber,
+      destination,
+      'src.name': this.appName,
+      message: JSON.stringify(gsMessage),
+    });
+
+    const res = await this.fetchFn('https://api.gupshup.io/wa/api/v1/msg', {
+      method: 'POST',
+      headers: {
+        apikey: opts.accessToken,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: body.toString(),
+    });
+    if (!res.ok) throw new Error(`Gupshup send failed: HTTP ${res.status}`);
+    const json = (await res.json()) as { messageId?: string };
+    return { waMessageId: json.messageId ?? `gs_${crypto.randomUUID()}`, status: 'sent' };
+  }
+
+  async downloadMedia(mediaUrl: string): Promise<{ buffer: Buffer; mimeType: string }> {
+    const res = await this.fetchFn(mediaUrl);
+    if (!res.ok) throw new Error(`Gupshup media fetch failed: HTTP ${res.status}`);
+    return {
+      buffer: Buffer.from(await res.arrayBuffer()),
+      mimeType: res.headers.get('content-type') ?? 'application/octet-stream',
+    };
+  }
+
+  parseWebhook(payload: unknown): NormalizedInboundMessage[] {
+    const root = payload as {
+      type?: string;
+      app?: string;
+      timestamp?: number;
+      payload?: {
+        id?: string;
+        source?: string;
+        type?: string;
+        payload?: Record<string, unknown>;
+      };
+    };
+    if (root?.type !== 'message' || !root.payload?.source) return [];
+    const p = root.payload;
+    const fromPhone = `+${String(p.source).replace(/^\+/, '')}`;
+    const waMessageId = String(p.id ?? `gs_in_${crypto.randomUUID()}`);
+    const ts = root.timestamp ? new Date(root.timestamp) : new Date();
+    const inner = p.payload ?? {};
+    let content: InboundContent | null = null;
+    if (p.type === 'text') {
+      content = { kind: 'text', text: String(inner.text ?? '') };
+    } else if (p.type === 'button_reply') {
+      content = { kind: 'button_reply', id: String(inner.postbackText ?? inner.id ?? ''), title: String(inner.title ?? '') };
+    } else if (p.type === 'list_reply') {
+      content = { kind: 'list_reply', id: String(inner.postbackText ?? inner.id ?? ''), title: String(inner.title ?? '') };
+    } else if (p.type === 'image') {
+      content = { kind: 'image', mediaId: String(inner.url ?? ''), mimeType: String(inner.contentType ?? 'image/jpeg') };
+    } else if (p.type === 'file') {
+      content = { kind: 'document', mediaId: String(inner.url ?? ''), mimeType: String(inner.contentType ?? 'application/pdf'), filename: inner.name ? String(inner.name) : undefined };
+    } else if (p.type === 'audio') {
+      content = { kind: 'audio', mediaId: String(inner.url ?? ''), mimeType: String(inner.contentType ?? 'audio/ogg') };
+    }
+    if (!content) return [];
+    return [{ waMessageId, phoneNumberId: root.app ?? this.appName, fromPhone, timestamp: ts, content }];
+  }
+}
+

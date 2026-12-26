@@ -19,6 +19,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "playwright test",
     "check:privacy": "node scripts/check-aadhaar-privacy.mjs",
     "db:generate": "pnpm --filter @saathi/db generate",
     "db:migrate": "pnpm --filter @saathi/db migrate:dev",
@@ -28,6 +29,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.18.0",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^22.10.0",
     "eslint": "^9.18.0",
     "prettier": "^3.4.2",

@@ -202,6 +202,10 @@ model Client {
   records            OnboardingRecord[]
   payslips           Payslip[]
   notificationEmails ClientNotificationEmail[]
+  attendanceLogs     AttendanceLog[]
+  leaveRequests      LeaveRequest[]
+  grievances         GrievanceCase[]
+  checkInSurveys     CheckInSurvey[]
 
   @@unique([agencyId, codePrefix])
   @@index([agencyId])
@@ -348,10 +352,14 @@ model Worker {
   updatedAt DateTime   @updatedAt @map("updated_at")
   createdBy String     @default("system") @map("created_by")
 
-  agencyLinks   WorkerAgencyLink[]
-  records       OnboardingRecord[]
-  conversations Conversation[]
-  queries       Query[]
+  agencyLinks    WorkerAgencyLink[]
+  records        OnboardingRecord[]
+  conversations  Conversation[]
+  queries        Query[]
+  attendanceLogs AttendanceLog[]
+  leaveRequests  LeaveRequest[]
+  grievances     GrievanceCase[]
+  checkInSurveys CheckInSurvey[]
 
   @@map("workers")
 }
@@ -411,6 +419,10 @@ model OnboardingRecord {
   changeRequests  ChangeRequest[]
   payslips        Payslip[]
   signingLinks    SigningLink[]
+  attendanceLogs  AttendanceLog[]
+  leaveRequests   LeaveRequest[]
+  grievances      GrievanceCase[]
+  checkInSurveys  CheckInSurvey[]
 
   @@index([agencyId, status])
   @@index([agencyId, workerId, clientId])
@@ -819,3 +831,116 @@ model ProcessedWebhookMessage {
   @@index([processedAt])
   @@map("processed_webhook_messages")
 }
+
+// ---------------------------------------------------------------------------
+// Phase 2 · Workforce Operations (Attendance, Leave, Grievances/POSH, Check-ins)
+// ---------------------------------------------------------------------------
+
+model AttendanceLog {
+  id           String    @id
+  agencyId     String    @map("agency_id")
+  recordId     String    @map("record_id")
+  clientId     String    @map("client_id")
+  workerId     String    @map("worker_id")
+  workDate     String    @map("work_date") // YYYY-MM-DD (IST)
+  shift        String    @default("general") // general | morning | evening | night
+  checkInAt    DateTime? @map("check_in_at")
+  checkOutAt   DateTime? @map("check_out_at")
+  status       String    @default("present") // present | absent | half_day | leave
+  source       String    @default("whatsapp") // whatsapp | supervisor | import
+  locationText String?   @map("location_text")
+  verifiedById String?   @map("verified_by_id")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  createdBy    String    @default("system") @map("created_by")
+
+  record OnboardingRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  client Client           @relation(fields: [clientId], references: [id])
+  worker Worker           @relation(fields: [workerId], references: [id])
+
+  @@unique([recordId, workDate])
+  @@index([agencyId, clientId, workDate])
+  @@map("attendance_logs")
+}
+
+model LeaveRequest {
+  id           String    @id
+  agencyId     String    @map("agency_id")
+  recordId     String    @map("record_id")
+  clientId     String    @map("client_id")
+  workerId     String    @map("worker_id")
+  fromDate     String    @map("from_date") // YYYY-MM-DD
+  toDate       String    @map("to_date") // YYYY-MM-DD
+  leaveType    String    @default("casual") @map("leave_type") // casual | sick | emergency | unpaid
+  reason       String
+  status       String    @default("pending") // pending | approved | rejected
+  decidedById  String?   @map("decided_by_id")
+  decidedAt    DateTime? @map("decided_at")
+  decisionNote String?   @map("decision_note")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  createdBy    String    @default("system") @map("created_by")
+
+  record OnboardingRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  client Client           @relation(fields: [clientId], references: [id])
+  worker Worker           @relation(fields: [workerId], references: [id])
+
+  @@index([agencyId, clientId, status])
+  @@map("leave_requests")
+}
+
+model GrievanceCase {
+  id             String    @id
+  agencyId       String    @map("agency_id")
+  recordId       String?   @map("record_id")
+  clientId       String    @map("client_id")
+  workerId       String    @map("worker_id")
+  ticketNumber   String    @map("ticket_number") // e.g. GRV-0001
+  category       String    // wage | safety | harassment_posh | supervisor | accommodation | other
+  isPosh         Boolean   @default(false) @map("is_posh")
+  anonymous      Boolean   @default(false)
+  description    String
+  status         String    @default("open") // open | investigating | resolved | closed
+  assigneeId     String?   @map("assignee_id")
+  resolutionNote String?   @map("resolution_note")
+  slaDueAt       DateTime  @map("sla_due_at")
+  resolvedAt     DateTime? @map("resolved_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  createdBy      String    @default("system") @map("created_by")
+
+  record OnboardingRecord? @relation(fields: [recordId], references: [id], onDelete: SetNull)
+  client Client            @relation(fields: [clientId], references: [id])
+  worker Worker            @relation(fields: [workerId], references: [id])
+
+  @@unique([agencyId, ticketNumber])
+  @@index([agencyId, status, isPosh])
+  @@map("grievance_cases")
+}
+
+model CheckInSurvey {
+  id          String    @id
+  agencyId    String    @map("agency_id")
+  recordId    String    @map("record_id")
+  clientId    String    @map("client_id")
+  workerId    String    @map("worker_id")
+  milestone   String    // day_1 | day_7 | day_30 | safety_quiz
+  status      String    @default("sent") // sent | completed
+  rating      Int?      // 1-5
+  safetyScore Int?      @map("safety_score") // 0-100
+  feedback    String?
+  sentAt      DateTime  @default(now()) @map("sent_at")
+  completedAt DateTime? @map("completed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  createdBy   String    @default("system") @map("created_by")
+
+  record OnboardingRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  client Client           @relation(fields: [clientId], references: [id])
+  worker Worker           @relation(fields: [workerId], references: [id])
+
+  @@unique([recordId, milestone])
+  @@index([agencyId, clientId, milestone])
+  @@map("check_in_surveys")
+}
+

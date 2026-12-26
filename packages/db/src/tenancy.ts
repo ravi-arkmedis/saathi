@@ -26,6 +26,10 @@ export const AGENCY_SCOPED_MODELS = new Set<string>([
   'SigningLink',
   'Query',
   'ClientNotificationEmail',
+  'AttendanceLog',
+  'LeaveRequest',
+  'GrievanceCase',
+  'CheckInSurvey',
 ]);
 
 /**

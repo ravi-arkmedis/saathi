@@ -79,12 +79,22 @@ function makeMenuMessage(lang: Lang): OutboundMessage {
     button: t(lang, 'menu_button'),
     sections: [
       {
+        title: lang === 'en' ? 'Onboarding & Pay' : 'जॉइनिंग और वेतन',
         rows: [
           { id: 'menu:continue', title: t(lang, 'menu_continue') },
           { id: 'menu:change', title: t(lang, 'menu_change') },
           { id: 'menu:payslip', title: t(lang, 'menu_payslip') },
           { id: 'menu:talk', title: t(lang, 'menu_talk') },
           { id: 'menu:withdraw', title: t(lang, 'menu_withdraw') },
+        ],
+      },
+      {
+        title: lang === 'en' ? 'Workforce Services' : 'काम और सहायता',
+        rows: [
+          { id: 'menu:attendance', title: lang === 'en' ? 'Mark attendance' : 'हाज़िरी लगाएँ' },
+          { id: 'menu:leave', title: lang === 'en' ? 'Apply for leave' : 'छुट्टी के लिए आवेदन' },
+          { id: 'menu:grievance', title: lang === 'en' ? 'Grievance / POSH' : 'शिकायत / POSH' },
+          { id: 'menu:pf_esic', title: lang === 'en' ? 'PF / ESIC status' : 'PF / ESIC स्थिति' },
         ],
       },
     ],
@@ -327,6 +337,102 @@ export async function handleBotTurn(
         domainEvents,
       };
     }
+    if (input.id === 'menu:attendance') {
+      return {
+        nextState: { ...state, step: 'p2:attendance' },
+        outbound: [
+          {
+            kind: 'buttons',
+            body: state.lang === 'en' ? 'Mark today’s attendance:' : 'आज की हाज़िरी चुनें:',
+            buttons: [
+              { id: 'att:checkin:general', title: state.lang === 'en' ? 'Check-in (General)' : 'इन (जनरल शिफ़्ट)' },
+              { id: 'att:checkin:morning', title: state.lang === 'en' ? 'Check-in (Morning)' : 'इन (सुबह शिफ़्ट)' },
+              { id: 'att:checkout', title: state.lang === 'en' ? 'Check-out' : 'आउट (शिफ़्ट समाप्त)' },
+            ],
+          },
+        ],
+        domainEvents,
+      };
+    }
+    if (input.id === 'menu:leave') {
+      return {
+        nextState: { ...state, step: 'p2:leave_type' },
+        outbound: [
+          {
+            kind: 'buttons',
+            body: state.lang === 'en' ? 'Select leave type:' : 'किस तरह की छुट्टी चाहिए?',
+            buttons: [
+              { id: 'leave:casual', title: state.lang === 'en' ? 'Casual' : 'सामान्य छुट्टी' },
+              { id: 'leave:sick', title: state.lang === 'en' ? 'Sick' : 'बीमारी की छुट्टी' },
+              { id: 'leave:emergency', title: state.lang === 'en' ? 'Emergency' : 'आपातकालीन' },
+            ],
+          },
+        ],
+        domainEvents,
+      };
+    }
+    if (input.id === 'menu:grievance') {
+      return {
+        nextState: { ...state, step: 'p2:grievance_cat' },
+        outbound: [
+          {
+            kind: 'buttons',
+            body:
+              state.lang === 'en'
+                ? 'Confidential Grievance / POSH report — select category:'
+                : 'गोपनीय शिकायत / POSH रिपोर्ट — विषय चुनें:',
+            buttons: [
+              { id: 'grv:wage', title: state.lang === 'en' ? 'Wage / Salary' : 'वेतन / सैलरी' },
+              { id: 'grv:safety', title: state.lang === 'en' ? 'Workplace Safety' : 'सुरक्षा (Safety)' },
+              { id: 'grv:harassment_posh', title: 'POSH / Harassment' },
+            ],
+          },
+        ],
+        domainEvents,
+      };
+    }
+    if (input.id === 'menu:pf_esic') {
+      domainEvents.push({ type: 'PF_ESIC_STATUS_REQUESTED' });
+      return { nextState: state, outbound: [], domainEvents };
+    }
+  }
+
+  // Phase 2 global interactive replies (Check-in survey rating & Safety Quiz)
+  if (input.kind === 'button_reply' && input.id.startsWith('checkin:')) {
+    const [, ratingStr, surveyId] = input.id.split(':');
+    const rating = Number(ratingStr ?? 5);
+    domainEvents.push({ type: 'CHECKIN_COMPLETED', payload: { surveyId, rating } });
+    return {
+      nextState: state,
+      outbound: [
+        {
+          kind: 'text',
+          body:
+            rating <= 2
+              ? 'आपकी प्रतिक्रिया दर्ज हो गई है। हमारी HR टीम आज ही आपसे बात करेगी 🙏'
+              : `धन्यवाद! आपकी रेटिंग (${rating}/5) दर्ज हो गई है ✓`,
+        },
+      ],
+      domainEvents,
+    };
+  }
+  if (input.kind === 'button_reply' && input.id.startsWith('safety:')) {
+    const [, ans, surveyId] = input.id.split(':');
+    const score = ans === 'ppe' ? 100 : 0;
+    domainEvents.push({ type: 'CHECKIN_COMPLETED', payload: { surveyId, safetyScore: score } });
+    return {
+      nextState: state,
+      outbound: [
+        {
+          kind: 'text',
+          body:
+            score === 100
+              ? '✓ बिल्कुल सही! (स्कोर: 100/100) मशीन चलाने से पहले हमेशा हेलमेट, दस्ताने और सेफ़्टी शूज़ पहनें।'
+              : '⚠️ सही उत्तर है: मशीन चलाने से पहले हमेशा हेलमेट/दस्ताने (PPE) पहनें। कृपया सुरक्षा नियमों का पालन करें।',
+        },
+      ],
+      domainEvents,
+    };
   }
 
   // Payslip follow-up button "Ask a question" (S30, US-510)
@@ -1621,6 +1727,139 @@ export async function handleBotTurn(
       return {
         nextState: { ...state, step: 'idle' },
         outbound: [{ kind: 'text', body: `📨 बदलाव अनुरोध दर्ज किया गया (${fieldGroup})। स्वीकृति के बाद आपको सूचित किया जाएगा।` }],
+        domainEvents,
+      };
+    }
+
+    case 'p2:attendance': {
+      if (input.kind === 'button_reply' && input.id.startsWith('att:')) {
+        const [, action, shift] = input.id.split(':');
+        domainEvents.push({ type: 'ATTENDANCE_LOGGED', payload: { action, shift: shift ?? 'general' } });
+        return {
+          nextState: { ...state, step: 'idle' },
+          outbound: [
+            {
+              kind: 'text',
+              body:
+                action === 'checkout'
+                  ? '✓ आज का चेक-आउट (Check-out) दर्ज हो गया। सुरक्षित घर जाएँ 🙏'
+                  : `✓ आज की हाज़िरी (${shift ?? 'general'} शिफ़्ट) दर्ज हो गई!`,
+            },
+          ],
+          domainEvents,
+        };
+      }
+      return { nextState: state, outbound: [{ kind: 'text', body: 'कृपया ऊपर दिए बटन से हाज़िरी चुनें।' }], domainEvents };
+    }
+
+    case 'p2:leave_type': {
+      if (input.kind === 'button_reply' && input.id.startsWith('leave:')) {
+        const leaveType = input.id.replace('leave:', '');
+        return {
+          nextState: { ...state, step: 'p2:leave_details', stepData: { ...state.stepData, p2LeaveType: leaveType } },
+          outbound: [
+            {
+              kind: 'text',
+              body:
+                state.lang === 'en'
+                  ? 'Enter date (YYYY-MM-DD) and short reason (e.g. 2027-01-15 family work):'
+                  : 'छुट्टी की तारीख (YYYY-MM-DD) और कारण लिखें (जैसे: 2027-01-15 घर का काम):',
+            },
+          ],
+          domainEvents,
+        };
+      }
+      return { nextState: state, outbound: [{ kind: 'text', body: 'कृपया छुट्टी का प्रकार चुनें।' }], domainEvents };
+    }
+
+    case 'p2:leave_details': {
+      const val = await resolveTextOrVoice(input, state.lang, 'p2:leave_details', ctx);
+      if (!val) {
+        return { nextState: state, outbound: [{ kind: 'text', body: 'कृपया तारीख और कारण लिखें।' }], domainEvents };
+      }
+      const dateMatch = val.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+      const fromDate = dateMatch?.[1] ?? new Date().toISOString().slice(0, 10);
+      const reason = val.replace(fromDate, '').trim() || 'Personal leave';
+      const leaveType = String(state.stepData.p2LeaveType ?? 'casual');
+      domainEvents.push({ type: 'LEAVE_REQUESTED', payload: { fromDate, toDate: fromDate, leaveType, reason } });
+      return {
+        nextState: { ...state, step: 'idle' },
+        outbound: [
+          {
+            kind: 'text',
+            body: `📨 छुट्टी का आवेदन (${fromDate} · ${leaveType}) भेज दिया गया है। मंज़ूरी मिलते ही आपको यहीं सूचना मिलेगी।`,
+          },
+        ],
+        domainEvents,
+      };
+    }
+
+    case 'p2:grievance_cat': {
+      if (input.kind === 'button_reply' && input.id.startsWith('grv:')) {
+        const category = input.id.replace('grv:', '');
+        return {
+          nextState: { ...state, step: 'p2:grievance_anon', stepData: { ...state.stepData, p2GrvCategory: category } },
+          outbound: [
+            {
+              kind: 'buttons',
+              body:
+                state.lang === 'en'
+                  ? 'Keep your identity anonymous from factory supervisors?'
+                  : 'क्या आप अपना नाम गोपनीय (Anonymous) रखना चाहते हैं?',
+              buttons: [
+                { id: 'grv_anon:yes', title: state.lang === 'en' ? 'Yes, Anonymous' : 'हाँ, गोपनीय रखें' },
+                { id: 'grv_anon:no', title: state.lang === 'en' ? 'Share my name' : 'मेरा नाम दिखाएँ' },
+              ],
+            },
+          ],
+          domainEvents,
+        };
+      }
+      return { nextState: state, outbound: [{ kind: 'text', body: 'कृपया शिकायत का विषय चुनें।' }], domainEvents };
+    }
+
+    case 'p2:grievance_anon': {
+      if (input.kind === 'button_reply' && input.id.startsWith('grv_anon:')) {
+        const anonymous = input.id === 'grv_anon:yes';
+        return {
+          nextState: { ...state, step: 'p2:grievance_desc', stepData: { ...state.stepData, p2GrvAnon: anonymous } },
+          outbound: [
+            {
+              kind: 'text',
+              body:
+                state.lang === 'en'
+                  ? 'Please describe your concern (text or voice note). It goes directly to HR / POSH Committee:'
+                  : 'कृपया अपनी शिकायत लिखकर या बोलकर बताएँ। यह सीधे OM HR / POSH समिति के पास जाएगी:',
+            },
+          ],
+          domainEvents,
+        };
+      }
+      return { nextState: state, outbound: [{ kind: 'text', body: 'कृपया ऊपर दिया विकल्प चुनें।' }], domainEvents };
+    }
+
+    case 'p2:grievance_desc': {
+      const val = await resolveTextOrVoice(input, state.lang, 'p2:grievance_desc', ctx);
+      if (!val) {
+        return { nextState: state, outbound: [{ kind: 'text', body: 'कृपया अपनी बात लिखें।' }], domainEvents };
+      }
+      const category = String(state.stepData.p2GrvCategory ?? 'other');
+      const anonymous = Boolean(state.stepData.p2GrvAnon);
+      domainEvents.push({
+        type: 'GRIEVANCE_OPENED',
+        payload: { category, isPosh: category === 'harassment_posh', anonymous, description: val },
+      });
+      return {
+        nextState: { ...state, step: 'idle' },
+        outbound: [
+          {
+            kind: 'text',
+            body:
+              category === 'harassment_posh'
+                ? '🛡️ आपकी गोपनीय POSH रिपोर्ट दर्ज हो गई है। आंतरिक समिति (IC) 24 घंटे के भीतर कार्रवाई करेगी।'
+                : '📨 आपकी शिकायत गोपनीय रूप से दर्ज हो गई है। OM HR टीम 48 घंटे के भीतर आपसे संपर्क करेगी।',
+          },
+        ],
         domainEvents,
       };
     }

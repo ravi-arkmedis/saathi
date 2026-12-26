@@ -98,6 +98,8 @@ export function AgencyLayout({
           {(isApprover || roles.includes('payroll') || isAdmin || isHr) && <NavLink to="/change-requests">Change requests</NavLink>}
           {roles.includes('payroll') && <NavLink to="/payslips">Payslips</NavLink>}
           {(isAdmin || isHr) && <NavLink to="/queries">Queries</NavLink>}
+          {(isAdmin || isHr) && <NavLink to="/attendance">Attendance &amp; Leave</NavLink>}
+          {(isAdmin || isHr) && <NavLink to="/grievances">Grievances &amp; POSH</NavLink>}
           {isAdmin && <NavLink to="/setup/clients">Clients and setup</NavLink>}
           {isAdmin && <NavLink to="/setup/recruiters">Recruiters</NavLink>}
           {isAdmin && <NavLink to="/setup/users">Users</NavLink>}
@@ -156,6 +158,7 @@ export function ClientPortalLayout({
         <nav className="app-nav">
           <NavLink to="/client/joiners">Joiners</NavLink>
           <NavLink to="/client/workers">Workers</NavLink>
+          <NavLink to="/client/attendance">Attendance &amp; Leave</NavLink>
           <NavLink to="/client/exports">Exports</NavLink>
           <NavLink to="/client/settings">Settings</NavLink>
         </nav>

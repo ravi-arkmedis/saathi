@@ -20,6 +20,7 @@ import {
   QueriesPage,
 } from './pages/M6M7Pages.js';
 import { ApprovalsPage, RecordDetailPage, RecordsListPage, ReviewPage } from './pages/OperationsPages.js';
+import { AttendanceLeavePage, GrievancesPoshPage } from './pages/Phase2Pages.js';
 import {
   RecruiterAddWorkerPage,
   RecruiterRecruitsPage,
@@ -99,6 +100,14 @@ function AppRoutes() {
         element={authed && me ? <AgencyLayout me={me}><QueriesPage /></AgencyLayout> : <Navigate to="/login" replace />}
       />
       <Route
+        path="/attendance"
+        element={authed && me ? <AgencyLayout me={me}><AttendanceLeavePage /></AgencyLayout> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/grievances"
+        element={authed && me ? <AgencyLayout me={me}><GrievancesPoshPage /></AgencyLayout> : <Navigate to="/login" replace />}
+      />
+      <Route
         path="/platform"
         element={authed && me ? <AgencyLayout me={me}><PlatformPage /></AgencyLayout> : <Navigate to="/login" replace />}
       />
@@ -137,6 +146,10 @@ function AppRoutes() {
       <Route
         path="/client/workers/:id"
         element={authed && me ? <ClientPortalLayout me={me}><ClientWorkerDetailPage /></ClientPortalLayout> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/client/attendance"
+        element={authed && me ? <ClientPortalLayout me={me}><AttendanceLeavePage /></ClientPortalLayout> : <Navigate to="/login" replace />}
       />
       <Route
         path="/client/exports"

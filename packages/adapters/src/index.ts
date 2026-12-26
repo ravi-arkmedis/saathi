@@ -33,6 +33,20 @@ export {
   FakeEmailAdapter,
   FakeSmsAdapter,
   LocalStorageAdapter,
-  createAdaptersFromEnv,
 } from './fakes.js';
 export type { DevMailboxItem } from './fakes.js';
+export {
+  S3StorageAdapter,
+  SmtpEmailAdapter,
+  SendGridEmailAdapter,
+  GoogleSheetsAdapter,
+  CashfreePennyDropAdapter,
+  SetuPennyDropAdapter,
+  RazorpayIfscLookupAdapter,
+  GoogleVisionOcrAdapter,
+  GoogleSttAdapter,
+  BhashiniSttAdapter,
+  Msg91SmsAdapter,
+  LeegalityESignAdapter,
+} from './real.js';
+export { createAdaptersFromEnv } from './factory.js';

@@ -9,3 +9,5 @@ tmp/
 *.log
 .DS_Store
 packages/db/prisma/generated/
+playwright-report/
+test-results/

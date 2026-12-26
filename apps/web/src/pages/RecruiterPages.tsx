@@ -91,6 +91,8 @@ export function RecruiterWaitingPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [resendMsg, setResendMsg] = useState('');
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  const [voiceStatus, setVoiceStatus] = useState('');
 
   const status = useQuery({
     queryKey: ['otp-status', id],
@@ -117,6 +119,32 @@ export function RecruiterWaitingPage() {
     }
   };
 
+  const handleVoiceConsentSubmit = async (file?: File) => {
+    setVoiceStatus('Uploading voice consent…');
+    try {
+      let audioBase64 = btoa('SAATHI-VOICE-CONSENT-RECORDING-SAMPLE-AUDIO');
+      if (file) {
+        const buf = await file.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        let bin = '';
+        for (const b of bytes) bin += String.fromCharCode(b);
+        audioBase64 = btoa(bin);
+      }
+      await apiFetch(`/api/v1/recruiter/records/${id}/voice-consent`, {
+        method: 'POST',
+        body: JSON.stringify({
+          audioBase64,
+          mimeType: file?.type || 'audio/ogg',
+          durationSec: 12,
+          scriptLang: 'hi',
+        }),
+      });
+      setVoiceStatus('✓ Voice consent submitted for HR review (S16).');
+    } catch (err) {
+      setVoiceStatus((err as Error).message);
+    }
+  };
+
   if (!status.data) return <section className="card">Checking status…</section>;
   const mins = Math.floor(status.data.remainingSeconds / 60);
   const secs = String(status.data.remainingSeconds % 60).padStart(2, '0');
@@ -140,6 +168,31 @@ export function RecruiterWaitingPage() {
           <button type="button" className="btn" onClick={handleResend}>
             Resend code ({status.data.resendCount}/{status.data.maxResends})
           </button>
+
+          <button type="button" className="btn" onClick={() => setVoiceOpen((v) => !v)}>
+            🎤 No phone of his own? Record voice consent (US-206)
+          </button>
+
+          {voiceOpen && (
+            <div style={{ textAlign: 'left', background: '#f6f8f7', borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ fontSize: 13, fontWeight: 700 }}>Script (read aloud by worker, 5–60s):</div>
+              <div style={{ fontSize: 13, color: 'var(--ink)' }}>
+                “मैं नौकरी की जॉइनिंग के लिए अपनी जानकारी लेने और कंपनी के साथ साझा करने की सहमति देता/देती हूँ।”
+              </div>
+              <input
+                type="file"
+                accept="audio/*"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void handleVoiceConsentSubmit(f);
+                }}
+              />
+              <button type="button" className="btn primary" onClick={() => void handleVoiceConsentSubmit()}>
+                Submit recorded voice consent to HR
+              </button>
+              {voiceStatus && <div className="chip ok">{voiceStatus}</div>}
+            </div>
+          )}
         </>
       )}
 

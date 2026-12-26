@@ -39,6 +39,7 @@ import { registerChangeRequestRoutes } from './routes/changeRequests.js';
 import { registerClientPortalRoutes } from './routes/clientPortal.js';
 import { registerDashboardRoutes } from './routes/dashboard.js';
 import { registerPayslipRoutes } from './routes/payslips.js';
+import { registerPhase2Routes } from './routes/phase2.js';
 import { registerPlatformRoutes } from './routes/platform.js';
 import { registerQueryRoutes } from './routes/queries.js';
 import { registerRecruiterRoutes } from './routes/recruiter.js';
@@ -520,15 +521,16 @@ export async function buildApp(options: BuildAppOptions = {}) {
   // -------------------------------------------------------------------------
   registerSetupRoutes(app, prisma);
   registerRecruiterRoutes(app, prisma, channel, adapters);
-  registerReviewRoutes(app, prisma, channel);
+  registerReviewRoutes(app, prisma, channel, adapters);
   registerApprovalAndRecordRoutes(app, prisma, channel);
   registerSigningRoutes(app, prisma, adapters, channel);
-  registerClientPortalRoutes(app, prisma, adapters);
+  registerClientPortalRoutes(app, prisma, adapters, channel);
   registerDashboardRoutes(app, prisma);
   registerChangeRequestRoutes(app, prisma, adapters, channel);
   registerQueryRoutes(app, prisma, channel);
   registerPayslipRoutes(app, prisma, adapters, channel);
   registerPlatformRoutes(app, prisma);
+  registerPhase2Routes(app, prisma, channel);
 
   // -------------------------------------------------------------------------
   // WhatsApp Cloud API Webhook (SPEC Section 7.1)
@@ -648,6 +650,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
               kind: 'image',
               mediaId,
               mimeType: req.body.mimeType ?? 'image/png',
+              caption: req.body.filename ?? req.body.text,
               inlineBuffer: buf,
             };
             break;
