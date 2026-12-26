@@ -34,6 +34,12 @@ import {
   requirePermission,
 } from './authMiddleware.js';
 import { processInboundWhatsAppMessage } from './inboundProcessor.js';
+import { registerApprovalAndRecordRoutes } from './routes/approvals.js';
+import { registerClientPortalRoutes } from './routes/clientPortal.js';
+import { registerRecruiterRoutes } from './routes/recruiter.js';
+import { registerReviewRoutes } from './routes/review.js';
+import { registerSetupRoutes } from './routes/setup.js';
+import { registerSigningRoutes } from './routes/signing.js';
 
 export interface BuildAppOptions {
   prisma?: PrismaClient;
@@ -503,6 +509,16 @@ export async function buildApp(options: BuildAppOptions = {}) {
       };
     },
   );
+
+  // -------------------------------------------------------------------------
+  // Milestones 2–5 Business Routes (Setup, Recruiter, Review, Approvals, Signing, Client HR, Exports)
+  // -------------------------------------------------------------------------
+  registerSetupRoutes(app, prisma);
+  registerRecruiterRoutes(app, prisma, channel, adapters);
+  registerReviewRoutes(app, prisma, channel);
+  registerApprovalAndRecordRoutes(app, prisma, channel);
+  registerSigningRoutes(app, prisma, adapters, channel);
+  registerClientPortalRoutes(app, prisma, adapters);
 
   // -------------------------------------------------------------------------
   // WhatsApp Cloud API Webhook (SPEC Section 7.1)

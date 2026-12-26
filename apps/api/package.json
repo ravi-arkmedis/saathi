@@ -19,8 +19,14 @@
     "@saathi/channels": "workspace:*",
     "@saathi/core": "workspace:*",
     "@saathi/db": "workspace:*",
+    "exceljs": "^4.4.0",
     "fastify": "^5.2.1",
     "fastify-type-provider-zod": "^4.0.2",
+    "pdf-lib": "^1.17.1",
+    "qrcode": "^1.5.4",
     "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/qrcode": "^1.5.5"
   }
 }

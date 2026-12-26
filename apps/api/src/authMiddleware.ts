@@ -105,7 +105,12 @@ export function requirePermission(permission: Permission) {
         error: { code: 'MFA_REQUIRED', message: 'TOTP verification required.' },
       });
     }
-    if (!hasPermission(req.auth.actor, permission, { targetAgencyId: req.auth.actor.agencyId })) {
+    if (
+      !hasPermission(req.auth.actor, permission, {
+        targetAgencyId: req.auth.actor.agencyId,
+        clientId: req.auth.actor.clientId ?? undefined,
+      })
+    ) {
       return reply.status(403).send({
         error: { code: 'FORBIDDEN', message: `Missing permission: ${permission}` },
       });

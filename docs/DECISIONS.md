@@ -26,3 +26,8 @@ This document records implementation choices made where `SPEC.md` is intentional
 ## M1-05 · OTP Delivery in Dev / Simulator Mode
 - **Context**: In local development without SMS/WhatsApp Meta credentials, developers and automated tests need to sign in and test OTP flows cleanly.
 - **Decision**: All OTPs are always hashed with a random salt (SHA-256) in `OtpChallenge` — raw OTPs are never stored in DB. In `SMS_PROVIDER=fake` / `WA_PROVIDER=simulator`, the fake SMS adapter writes to an in-memory dev inbox (exposed only when `NODE_ENV !== 'production'` via `/dev/mailbox` and the simulator's recruiter/staff view) and the simulator delivers WhatsApp OTP templates directly to the simulated phone thread.
+
+## M2-01 · Single-Use Signing Link Resolution Under Forced PostgreSQL RLS
+- **Context**: Workers opening a drawn-signature link (`/s/:token`) from WhatsApp have no agency session cookie, yet `signing_links` has `FORCE ROW LEVEL SECURITY` enabled.
+- **Decision**: Added an additive `SELECT` RLS policy (`signing_link_token_lookup`) permitting a read of the single row matching `token_hash = NULLIF(current_setting('app.signing_token_hash', true), '')`. `GET/POST /api/v1/sign/:token` sets transaction-local `app.signing_token_hash` to resolve `agency_id`, then executes all mutations inside `withAgencyTx(prisma, agency_id, ...)`. No cross-agency listing or enumeration is possible.
+

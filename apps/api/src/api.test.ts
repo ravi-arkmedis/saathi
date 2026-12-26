@@ -33,6 +33,8 @@ describe('@saathi/api — Auth (OTP+TOTP), RBAC, Audit & WhatsApp Simulator E2E'
     await ownerPrisma.session.deleteMany({ where: { userId: { in: [TEST_ADMIN, TEST_HR, TEST_REC, TEST_PLAT] } } });
     await ownerPrisma.otpChallenge.deleteMany({ where: { target: { in: ['+919111100001', '+919111100002', '+919111100004'] } } });
     await ownerPrisma.auditLog.deleteMany({ where: { agencyId: TEST_AGENCY } });
+    await ownerPrisma.consentRecord.deleteMany({ where: { agencyId: TEST_AGENCY } });
+    await ownerPrisma.onboardingRecord.deleteMany({ where: { agencyId: TEST_AGENCY } });
     await ownerPrisma.conversation.deleteMany({ where: { agencyId: TEST_AGENCY } });
     await ownerPrisma.workerAgencyLink.deleteMany({ where: { agencyId: TEST_AGENCY } });
     await ownerPrisma.processedWebhookMessage.deleteMany({ where: { agencyId: TEST_AGENCY } });
@@ -148,6 +150,8 @@ describe('@saathi/api — Auth (OTP+TOTP), RBAC, Audit & WhatsApp Simulator E2E'
     await ownerPrisma.session.deleteMany({ where: { userId: { in: [TEST_ADMIN, TEST_HR, TEST_REC, TEST_PLAT] } } });
     await ownerPrisma.otpChallenge.deleteMany({ where: { target: { in: ['+919111100001', '+919111100002', '+919111100004'] } } });
     await ownerPrisma.auditLog.deleteMany({ where: { agencyId: TEST_AGENCY } });
+    await ownerPrisma.consentRecord.deleteMany({ where: { agencyId: TEST_AGENCY } });
+    await ownerPrisma.onboardingRecord.deleteMany({ where: { agencyId: TEST_AGENCY } });
     await ownerPrisma.conversation.deleteMany({ where: { agencyId: TEST_AGENCY } });
     await ownerPrisma.workerAgencyLink.deleteMany({ where: { agencyId: TEST_AGENCY } });
     await ownerPrisma.processedWebhookMessage.deleteMany({ where: { agencyId: TEST_AGENCY } });
